@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -40,15 +40,29 @@ import {
     X
 } from 'lucide-react';
 
+let savedSidebarScrollTop = 0;
+let savedOpenNavGroup = null;
+
 export default function AdminLayout({ children, title = 'Dashboard' }) {
-    const { auth, company, flash, notifications } = usePage().props;
+    const page = usePage();
+    const { auth, company, flash, notifications } = page.props;
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [openNavGroup, setOpenNavGroup] = useState(() => savedOpenNavGroup);
+    const sidebarNavRef = useRef(null);
 
-    const currentUrl = window.location.pathname;
+    const toggleNavGroup = (title) => {
+        setOpenNavGroup((current) => {
+            const next = current === title ? null : title;
+            savedOpenNavGroup = next;
+            return next;
+        });
+    };
+
+    const currentUrl = page.url.split('?')[0];
     const companyLocation = [company?.city, company?.country].filter(Boolean).join(', ') || 'Location not set';
 
     const navGroups = [
@@ -122,6 +136,21 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
         },
     ];
 
+    useEffect(() => {
+        const activeGroup = navGroups.find((group) =>
+            group.items.some((item) =>
+                currentUrl === item.href || (item.href !== '/dashboard' && currentUrl.startsWith(item.href))
+            )
+        );
+        if (activeGroup) {
+            savedOpenNavGroup = activeGroup.title;
+            setOpenNavGroup(activeGroup.title);
+        }
+        if (sidebarNavRef.current) {
+            sidebarNavRef.current.scrollTop = savedSidebarScrollTop;
+        }
+    }, [page.url]);
+
     const handleSearch = (e) => {
         e.preventDefault();
         if (!searchQuery.trim()) return;
@@ -192,17 +221,34 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                 </div>
 
                 {/* Navigation Scrollable Body */}
-                <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+                <div
+                    ref={sidebarNavRef}
+                    onScroll={(event) => {
+                        savedSidebarScrollTop = event.currentTarget.scrollTop;
+                    }}
+                    className="flex-1 overflow-y-auto px-3 py-4 space-y-6"
+                >
                     {navGroups.map((group, gIdx) => (
                         <div key={gIdx} className="space-y-1">
                             {!sidebarCollapsed ? (
-                                <p className="px-3 text-[10px] font-bold text-gray-400 tracking-wider uppercase mb-1">
-                                    {group.title}
-                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleNavGroup(group.title)}
+                                    className="w-full flex items-center justify-between px-3 py-1 text-[10px] font-bold text-gray-400 tracking-wider uppercase mb-1 rounded-md hover:bg-gray-50 hover:text-gray-600 transition"
+                                    aria-expanded={openNavGroup === group.title}
+                                >
+                                    <span>{group.title}</span>
+                                    {openNavGroup === group.title ? (
+                                        <ChevronDown className="h-3.5 w-3.5" />
+                                    ) : (
+                                        <ChevronRight className="h-3.5 w-3.5" />
+                                    )}
+                                </button>
                             ) : (
                                 <div className="border-t border-gray-100 my-2" />
                             )}
-                            {group.items.map((item, idx) => {
+                            {(sidebarCollapsed || openNavGroup === group.title) &&
+                                group.items.map((item, idx) => {
                                 const Icon = item.icon;
                                 const isActive = currentUrl === item.href || (item.href !== '/dashboard' && currentUrl.startsWith(item.href));
 
@@ -215,7 +261,7 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                                             isActive
                                                 ? 'bg-[#FFF0E8] text-[#FF5500]'
                                                 : 'text-gray-600 hover:bg-gray-50 hover:text-[#202124]'
-                                        }`}
+                                        } ${sidebarCollapsed ? 'justify-center' : ''}`}
                                     >
                                         <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FF5500]' : 'text-gray-400'}`} />
                                         {!sidebarCollapsed && <span className="truncate">{item.name}</span>}
