@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 380" fill="none">
+  <defs>
+    <linearGradient id="suitGrad" x1="160" y1="210" x2="160" y2="375" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A3A6E"/>
+      <stop offset="100%" stop-color="#0B1E3D"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="160" y1="85" x2="160" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD4B2"/>
+      <stop offset="100%" stop-color="#F6B48B"/>
+    </linearGradient>
+    <linearGradient id="topiGrad" x1="100" y1="25" x2="220" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D94B2B"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <!-- Soft Shadow -->
+  <ellipse cx="160" cy="368" rx="95" ry="10" fill="#0F2347" opacity="0.12"/>
+  <!-- Suit Body -->
+  <path d="M72 365 C72 275 100 232 160 232 C220 232 248 275 248 365 Z" fill="url(#suitGrad)"/>
+  <!-- White Shirt & Tie -->
+  <path d="M135 232 L160 288 L185 232 Z" fill="#FFFFFF"/>
+  <path d="M153 242 L167 242 L164 282 L160 292 L156 282 Z" fill="#1E3A8A"/>
+  <!-- Suit Lapels -->
+  <path d="M135 232 L115 262 L134 272 L156 286 Z" fill="#102952"/>
+  <path d="M185 232 L205 262 L186 272 L164 286 Z" fill="#102952"/>
+  <!-- Gosika Crest on Pocket -->
+  <circle cx="204" cy="285" r="10" fill="#FF5500"/>
+  <circle cx="204" cy="285" r="7" fill="#FBBF24"/>
+  <!-- Ears -->
+  <circle cx="94" cy="148" r="16" fill="#F6B48B"/>
+  <circle cx="226" cy="148" r="16" fill="#F6B48B"/>
+  <!-- Head -->
+  <rect x="96" y="78" width="128" height="132" rx="58" fill="url(#skinGrad)"/>
+  <!-- Gray Hair Sides -->
+  <path d="M96 125 C90 100 102 82 115 78 L112 115 Z" fill="#D1D5DB"/>
+  <path d="M224 125 C230 100 218 82 205 78 L208 115 Z" fill="#D1D5DB"/>
+  <!-- Nepali Dhaka Topi -->
+  <path d="M105 90 L116 32 C122 22 198 22 204 32 L215 90 C185 98 135 98 105 90 Z" fill="url(#topiGrad)"/>
+  <path d="M112 72 L130 52 L148 72 L166 52 L184 72 L202 52 L210 72" stroke="#FFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+  <path d="M118 48 L138 35 L160 48 L182 35 L202 48" stroke="#FDE047" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  <!-- Eyebrows -->
+  <path d="M118 124 Q134 116 148 123" stroke="#9CA3AF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M172 123 Q186 116 202 124" stroke="#9CA3AF" stroke-width="5" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <circle cx="134" cy="142" r="9" fill="#1F2937"/>
+  <circle cx="137" cy="139" r="3" fill="#FFFFFF"/>
+  <circle cx="186" cy="142" r="9" fill="#1F2937"/>
+  <circle cx="189" cy="139" r="3" fill="#FFFFFF"/>
+  <!-- Glasses -->
+  <rect x="112" y="127" width="44" height="32" rx="12" stroke="#1F2937" stroke-width="4.5" fill="none"/>
+  <rect x="164" y="127" width="44" height="32" rx="12" stroke="#1F2937" stroke-width="4.5" fill="none"/>
+  <path d="M156 140 L164 140" stroke="#1F2937" stroke-width="4"/>
+  <!-- Nose -->
+  <ellipse cx="160" cy="156" rx="9" ry="7" fill="#F09C70"/>
+  <!-- Mustache -->
+  <path d="M135 171 Q160 162 185 171 Q172 180 160 175 Q148 180 135 171 Z" fill="#9CA3AF"/>
+  <!-- Smile -->
+  <path d="M142 181 Q160 194 178 181" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <!-- Namaste Hands -->
+  <path d="M142 260 C142 238 156 218 160 218 C164 218 178 238 178 260 L176 292 L144 292 Z" fill="#F6B48B" stroke="#E08F63" stroke-width="2"/>
+  <line x1="160" y1="220" x2="160" y2="292" stroke="#E08F63" stroke-width="2"/>
+  <!-- Sleeves -->
+  <path d="M88 308 L144 275 L146 308 L92 342 Z" fill="#153263"/>
+  <path d="M232 308 L176 275 L174 308 L228 342 Z" fill="#153263"/>
+</svg>

@@ -22,11 +22,63 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\VerifyIdController;
+use App\Http\Controllers\WebsiteManagement\WebsiteBlogController;
+use App\Http\Controllers\WebsiteManagement\WebsiteCareerController;
+use App\Http\Controllers\WebsiteManagement\WebsiteDashboardController;
+use App\Http\Controllers\WebsiteManagement\WebsiteEnquiryController;
+use App\Http\Controllers\WebsiteManagement\WebsiteMediaController;
+use App\Http\Controllers\WebsiteManagement\WebsiteNavigationController;
+use App\Http\Controllers\WebsiteManagement\WebsiteNewsletterController;
+use App\Http\Controllers\WebsiteManagement\WebsitePortfolioController;
+use App\Http\Controllers\WebsiteManagement\WebsiteSectionController;
+use App\Http\Controllers\WebsiteManagement\WebsiteSeoController;
+use App\Http\Controllers\WebsiteManagement\WebsiteServiceController;
+use App\Http\Controllers\WebsiteManagement\WebsiteSettingController;
+use App\Http\Controllers\WebsiteManagement\WebsiteTestimonialController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
-// Public Routes
+// Public Website Routes
+Route::middleware('public.maintenance')->group(function () {
+    Route::get('/', [PublicWebsiteController::class, 'home'])->name('public.home');
+    Route::get('/about', [PublicWebsiteController::class, 'about'])->name('public.about');
+    Route::get('/services', [PublicWebsiteController::class, 'services'])->name('public.services');
+    Route::get('/services/{slug}', [PublicWebsiteController::class, 'serviceShow'])->name('public.services.show');
+    Route::get('/solutions', [PublicWebsiteController::class, 'solutions'])->name('public.solutions');
+    Route::get('/portfolio', [PublicWebsiteController::class, 'portfolio'])->name('public.portfolio');
+    Route::get('/portfolio/{slug}', [PublicWebsiteController::class, 'portfolioShow'])->name('public.portfolio.show');
+    Route::get('/blog', [PublicWebsiteController::class, 'blog'])->name('public.blog');
+    Route::get('/blog/{slug}', [PublicWebsiteController::class, 'blogShow'])->name('public.blog.show');
+    Route::get('/careers', [PublicWebsiteController::class, 'careers'])->name('public.careers');
+    Route::get('/careers/{slug}', [PublicWebsiteController::class, 'careerShow'])->name('public.careers.show');
+    Route::post('/careers/{slug}/apply', [PublicWebsiteController::class, 'submitJobApplication'])
+        ->middleware('throttle:6,1')
+        ->name('public.careers.apply');
+    Route::get('/contact', [PublicWebsiteController::class, 'contact'])->name('public.contact');
+    Route::post('/enquiry', [PublicWebsiteController::class, 'submitEnquiry'])
+        ->middleware('throttle:10,1')
+        ->name('public.enquiry.submit');
+    Route::post('/newsletter/subscribe', [PublicWebsiteController::class, 'subscribeNewsletter'])
+        ->middleware('throttle:10,1')
+        ->name('public.newsletter.subscribe');
+    Route::get('/sitemap.xml', [PublicWebsiteController::class, 'sitemap'])->name('public.sitemap');
+    Route::get('/robots.txt', [PublicWebsiteController::class, 'robots'])->name('public.robots');
+    Route::get('/api/public/website', [PublicWebsiteController::class, 'apiSummary'])->name('public.api.summary');
+});
+
+// Safe public storage fallback when OS symlink is unavailable
+Route::get('/storage/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
+    if (!Storage::disk('public')->exists($cleanPath)) {
+        abort(404);
+    }
+    return Storage::disk('public')->response($cleanPath);
+})->where('path', '.*')->name('storage.fallback');
+
+// Auth Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1')->name('login.post');
 Route::middleware('guest')->group(function () {
@@ -53,7 +105,6 @@ Route::middleware('auth')->group(function () {
         ->name('verification.send');
 
     // Dashboard
-    Route::get('/', fn () => redirect()->route('dashboard'));
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Administrator Profile
@@ -211,4 +262,110 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read.all');
+
+    // Website Management Module
+    Route::prefix('website-management')->name('website.')->group(function () {
+        Route::get('/dashboard', [WebsiteDashboardController::class, 'index'])
+            ->middleware('permission:website.view')
+            ->name('dashboard');
+
+        // Homepage, About, Solutions Sections
+        Route::middleware('permission:website.content.manage')->group(function () {
+            Route::get('/homepage', [WebsiteSectionController::class, 'homepage'])->name('homepage');
+            Route::get('/about', [WebsiteSectionController::class, 'about'])->name('about');
+            Route::get('/solutions', [WebsiteSectionController::class, 'solutions'])->name('solutions');
+            Route::post('/sections/{section}', [WebsiteSectionController::class, 'update'])->name('sections.update');
+
+            // Testimonials
+            Route::get('/testimonials', [WebsiteTestimonialController::class, 'index'])->name('testimonials');
+            Route::post('/testimonials', [WebsiteTestimonialController::class, 'store'])->name('testimonials.store');
+            Route::post('/testimonials/{testimonial}', [WebsiteTestimonialController::class, 'update'])->name('testimonials.update');
+            Route::delete('/testimonials/{testimonial}', [WebsiteTestimonialController::class, 'destroy'])->name('testimonials.destroy');
+
+            // Media Library
+            Route::get('/media', [WebsiteMediaController::class, 'index'])->name('media');
+            Route::post('/media', [WebsiteMediaController::class, 'store'])->name('media.store');
+            Route::put('/media/{media}', [WebsiteMediaController::class, 'update'])->name('media.update');
+            Route::delete('/media/{media}', [WebsiteMediaController::class, 'destroy'])->name('media.destroy');
+
+            // Navigation
+            Route::get('/navigation', [WebsiteNavigationController::class, 'index'])->name('navigation');
+            Route::post('/navigation', [WebsiteNavigationController::class, 'store'])->name('navigation.store');
+            Route::put('/navigation/{navItem}', [WebsiteNavigationController::class, 'update'])->name('navigation.update');
+            Route::delete('/navigation/{navItem}', [WebsiteNavigationController::class, 'destroy'])->name('navigation.destroy');
+            Route::post('/navigation/{navItem}/reorder', [WebsiteNavigationController::class, 'reorder'])->name('navigation.reorder');
+
+            // Newsletter
+            Route::get('/newsletter', [WebsiteNewsletterController::class, 'index'])->name('newsletter');
+            Route::patch('/newsletter/{subscriber}/toggle', [WebsiteNewsletterController::class, 'toggleStatus'])->name('newsletter.toggle');
+            Route::put('/newsletter/{subscriber}/toggle', [WebsiteNewsletterController::class, 'toggleStatus'])->name('newsletter.toggle.put');
+            Route::delete('/newsletter/{subscriber}', [WebsiteNewsletterController::class, 'destroy'])->name('newsletter.destroy');
+            Route::post('/newsletter/bulk-delete', [WebsiteNewsletterController::class, 'bulkDelete'])->name('newsletter.bulk-delete');
+            Route::get('/newsletter/export-csv', [WebsiteNewsletterController::class, 'exportCsv'])->name('newsletter.export');
+        });
+
+        // Services Management
+        Route::middleware('permission:website.services.manage')->group(function () {
+            Route::get('/services', [WebsiteServiceController::class, 'index'])->name('services');
+            Route::post('/services', [WebsiteServiceController::class, 'store'])->name('services.store');
+            Route::post('/services/{service}', [WebsiteServiceController::class, 'update'])->name('services.update');
+            Route::delete('/services/{service}', [WebsiteServiceController::class, 'destroy'])->name('services.destroy');
+        });
+
+        // Portfolio Management
+        Route::middleware('permission:website.portfolio.manage')->group(function () {
+            Route::get('/portfolio', [WebsitePortfolioController::class, 'index'])->name('portfolio');
+            Route::post('/portfolio', [WebsitePortfolioController::class, 'store'])->name('portfolio.store');
+            Route::post('/portfolio/{portfolioProject}', [WebsitePortfolioController::class, 'update'])->name('portfolio.update');
+            Route::delete('/portfolio/{portfolioProject}', [WebsitePortfolioController::class, 'destroy'])->name('portfolio.destroy');
+        });
+
+        // Blog Management
+        Route::middleware('permission:website.blog.manage')->group(function () {
+            Route::get('/blog', [WebsiteBlogController::class, 'index'])->name('blog');
+            Route::post('/blog/posts', [WebsiteBlogController::class, 'storePost'])->name('blog.posts.store');
+            Route::post('/blog/posts/{post}', [WebsiteBlogController::class, 'updatePost'])->name('blog.posts.update');
+            Route::delete('/blog/posts/{post}', [WebsiteBlogController::class, 'destroyPost'])->name('blog.posts.destroy');
+            Route::post('/blog/categories', [WebsiteBlogController::class, 'storeCategory'])->name('blog.categories.store');
+            Route::delete('/blog/categories/{category}', [WebsiteBlogController::class, 'destroyCategory'])->name('blog.categories.destroy');
+        });
+
+        // Enquiries Management
+        Route::get('/enquiries', [WebsiteEnquiryController::class, 'index'])
+            ->middleware('permission:website.enquiries.view')
+            ->name('enquiries');
+        Route::get('/enquiries/export-csv', [WebsiteEnquiryController::class, 'exportCsv'])
+            ->middleware('permission:website.enquiries.view')
+            ->name('enquiries.export');
+        Route::middleware('permission:website.enquiries.manage')->group(function () {
+            Route::put('/enquiries/{enquiry}', [WebsiteEnquiryController::class, 'update'])->name('enquiries.update');
+            Route::post('/enquiries/{enquiry}/notes', [WebsiteEnquiryController::class, 'addNote'])->name('enquiries.notes.store');
+            Route::post('/enquiries/{enquiry}/convert-project', [WebsiteEnquiryController::class, 'convertToProject'])->name('enquiries.convert');
+        });
+
+        // Career Management
+        Route::middleware('permission:website.career.manage')->group(function () {
+            Route::get('/careers', [WebsiteCareerController::class, 'index'])->name('careers');
+            Route::post('/careers/jobs', [WebsiteCareerController::class, 'storeJob'])->name('careers.jobs.store');
+            Route::put('/careers/jobs/{job}', [WebsiteCareerController::class, 'updateJob'])->name('careers.jobs.update');
+            Route::delete('/careers/jobs/{job}', [WebsiteCareerController::class, 'destroyJob'])->name('careers.jobs.destroy');
+            Route::put('/careers/applications/{application}', [WebsiteCareerController::class, 'updateApplication'])->name('careers.applications.update');
+            Route::get('/careers/applications/{application}/cv', [WebsiteCareerController::class, 'downloadCv'])->name('careers.applications.cv');
+        });
+
+        // SEO Management
+        Route::middleware('permission:website.seo.manage')->group(function () {
+            Route::get('/seo', [WebsiteSeoController::class, 'index'])->name('seo');
+            Route::post('/seo', [WebsiteSeoController::class, 'store'])->name('seo.store');
+            Route::post('/seo/{seoPage}', [WebsiteSeoController::class, 'update'])->name('seo.update');
+        });
+
+        // Contact Info & Website Settings
+        Route::middleware('permission:website.settings.manage')->group(function () {
+            Route::get('/contact-info', [WebsiteSettingController::class, 'contactInfo'])->name('contact-info');
+            Route::post('/contact-info', [WebsiteSettingController::class, 'update'])->name('contact-info.update');
+            Route::get('/settings', [WebsiteSettingController::class, 'settings'])->name('settings');
+            Route::post('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
+        });
+    });
 });

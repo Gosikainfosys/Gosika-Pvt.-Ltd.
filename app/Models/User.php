@@ -15,6 +15,19 @@ class User extends Authenticatable implements MustVerifyEmailContract
     /** @use HasFactory<UserFactory> */
     use HasFactory, MustVerifyEmailTrait, Notifiable;
 
+    public const WEBSITE_PERMISSIONS = [
+        'website.view' => 'Website View',
+        'website.content.manage' => 'Website Content Manage',
+        'website.blog.manage' => 'Blog Manage',
+        'website.services.manage' => 'Services Manage',
+        'website.portfolio.manage' => 'Portfolio Manage',
+        'website.enquiries.view' => 'Enquiries View',
+        'website.enquiries.manage' => 'Enquiries Manage',
+        'website.career.manage' => 'Career Manage',
+        'website.seo.manage' => 'SEO Manage',
+        'website.settings.manage' => 'Website Settings Manage',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -25,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         'email',
         'password',
         'role',
+        'permissions',
         'avatar',
         'phone',
         'status',
@@ -57,7 +71,19 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'permissions' => 'array',
         ];
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        $permissions = $this->permissions ?? [];
+
+        return in_array($permission, $permissions, true);
     }
 
     public function sendPasswordResetNotification($token): void

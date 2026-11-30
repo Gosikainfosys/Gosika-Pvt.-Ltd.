@@ -37,7 +37,23 @@ import {
     Search,
     AlertCircle,
     CheckCircle2,
-    X
+    X,
+    Globe,
+    LayoutTemplate,
+    Info,
+    Wrench,
+    Layers,
+    FolderKanban,
+    MessageSquareQuote,
+    Newspaper,
+    PhoneCall,
+    Inbox,
+    BriefcaseBusiness,
+    MailCheck,
+    SearchCheck,
+    Image as ImageIcon,
+    Navigation,
+    ExternalLink
 } from 'lucide-react';
 
 let savedSidebarScrollTop = 0;
@@ -118,6 +134,27 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                 { name: 'Document Vault', href: '/documents', icon: FolderLock },
                 { name: 'Document Templates', href: '/document-templates', icon: FileText },
             ],
+        },
+        {
+            title: 'WEBSITE MANAGEMENT',
+            items: [
+                { name: 'Website Dashboard', href: '/website-management/dashboard', icon: Globe, perm: 'website.view' },
+                { name: 'Homepage Management', href: '/website-management/homepage', icon: LayoutTemplate, perm: 'website.content.manage' },
+                { name: 'About Us', href: '/website-management/about', icon: Info, perm: 'website.content.manage' },
+                { name: 'Services', href: '/website-management/services', icon: Wrench, perm: 'website.services.manage' },
+                { name: 'Solutions', href: '/website-management/solutions', icon: Layers, perm: 'website.content.manage' },
+                { name: 'Portfolio / Our Work', href: '/website-management/portfolio', icon: FolderKanban, perm: 'website.portfolio.manage' },
+                { name: 'Testimonials', href: '/website-management/testimonials', icon: MessageSquareQuote, perm: 'website.content.manage' },
+                { name: 'Blog Management', href: '/website-management/blog', icon: Newspaper, perm: 'website.blog.manage' },
+                { name: 'Contact Information', href: '/website-management/contact-info', icon: PhoneCall, perm: 'website.settings.manage' },
+                { name: 'Enquiries', href: '/website-management/enquiries', icon: Inbox, perm: 'website.enquiries.view' },
+                { name: 'Career Management', href: '/website-management/careers', icon: BriefcaseBusiness, perm: 'website.career.manage' },
+                { name: 'Newsletter Subscribers', href: '/website-management/newsletter', icon: MailCheck, perm: 'website.content.manage' },
+                { name: 'SEO Management', href: '/website-management/seo', icon: SearchCheck, perm: 'website.seo.manage' },
+                { name: 'Media Library', href: '/website-management/media', icon: ImageIcon, perm: 'website.content.manage' },
+                { name: 'Navigation Management', href: '/website-management/navigation', icon: Navigation, perm: 'website.content.manage' },
+                { name: 'Website Settings', href: '/website-management/settings', icon: Settings, perm: 'website.settings.manage' },
+            ].filter((item) => !item.perm || auth?.user?.role === 'admin' || (auth?.user?.permissions || []).includes(item.perm)),
         },
         {
             title: 'REPORTS',
@@ -228,7 +265,7 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                     }}
                     className="flex-1 overflow-y-auto px-3 py-4 space-y-6"
                 >
-                    {navGroups.map((group, gIdx) => (
+                    {navGroups.filter((g) => g.items.length > 0).map((group, gIdx) => (
                         <div key={gIdx} className="space-y-1">
                             {!sidebarCollapsed ? (
                                 <button
@@ -249,25 +286,25 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                             )}
                             {(sidebarCollapsed || openNavGroup === group.title) &&
                                 group.items.map((item, idx) => {
-                                const Icon = item.icon;
-                                const isActive = currentUrl === item.href || (item.href !== '/dashboard' && currentUrl.startsWith(item.href));
+                                    const Icon = item.icon;
+                                    const isActive = currentUrl === item.href || (item.href !== '/dashboard' && currentUrl.startsWith(item.href));
 
-                                return (
-                                    <Link
-                                        key={idx}
-                                        href={item.href}
-                                        title={sidebarCollapsed ? item.name : undefined}
-                                        className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                                            isActive
-                                                ? 'bg-[#FFF0E8] text-[#FF5500]'
-                                                : 'text-gray-600 hover:bg-gray-50 hover:text-[#202124]'
-                                        } ${sidebarCollapsed ? 'justify-center' : ''}`}
-                                    >
-                                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FF5500]' : 'text-gray-400'}`} />
-                                        {!sidebarCollapsed && <span className="truncate">{item.name}</span>}
-                                    </Link>
-                                );
-                            })}
+                                    return (
+                                        <Link
+                                            key={idx}
+                                            href={item.href}
+                                            title={sidebarCollapsed ? item.name : undefined}
+                                            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+                                                isActive
+                                                    ? 'bg-[#FFF0E8] text-[#FF5500]'
+                                                    : 'text-gray-600 hover:bg-gray-50 hover:text-[#202124]'
+                                            } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                                        >
+                                            <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FF5500]' : 'text-gray-400'}`} />
+                                            {!sidebarCollapsed && <span className="truncate">{item.name}</span>}
+                                        </Link>
+                                    );
+                                })}
                         </div>
                     ))}
                 </div>
