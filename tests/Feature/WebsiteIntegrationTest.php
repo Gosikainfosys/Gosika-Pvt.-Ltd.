@@ -68,6 +68,33 @@ class WebsiteIntegrationTest extends TestCase
             ->assertSee('Updated Hero Title For Gosika');
     }
 
+    public function test_admin_can_edit_about_highlights_and_public_page_reflects_them(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $about = WebsiteSection::where('section_key', 'about_story')->firstOrFail();
+        $stats = [
+            ['label' => 'Projects Delivered', 'value' => '125+'],
+            ['label' => 'Active Enterprise Clients', 'value' => '70+'],
+            ['label' => 'Years of Excellence', 'value' => '7+'],
+            ['label' => 'Support Availability', 'value' => '24/7'],
+        ];
+
+        $this->actingAs($admin)
+            ->post("/website-management/sections/{$about->id}", [
+                'content_json' => array_merge($about->content_json, ['stats' => $stats]),
+                'is_visible' => true,
+                'display_order' => $about->display_order,
+            ])
+            ->assertRedirect();
+
+        $this->get('/about')
+            ->assertOk()
+            ->assertSee('125+')
+            ->assertSee('70+')
+            ->assertSee('7+')
+            ->assertSee('Support Availability');
+    }
+
     public function test_published_services_appear_publicly_and_draft_services_do_not(): void
     {
         WebsiteService::create([
