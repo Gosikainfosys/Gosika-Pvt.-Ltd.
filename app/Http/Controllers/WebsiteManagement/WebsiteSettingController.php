@@ -80,8 +80,8 @@ class WebsiteSettingController extends Controller
         ]);
 
         $imageFields = [
-            ['col' => 'logo_path', 'file' => 'logo_file', 'remove' => 'remove_logo', 'folder' => 'website/branding', 'maxWidth' => 800],
-            ['col' => 'footer_logo_path', 'file' => 'footer_logo_file', 'remove' => 'remove_footer_logo', 'folder' => 'website/branding', 'maxWidth' => 800],
+            ['col' => 'logo_path', 'file' => 'logo_file', 'remove' => 'remove_logo', 'folder' => 'website/branding', 'maxWidth' => 192],
+            ['col' => 'footer_logo_path', 'file' => 'footer_logo_file', 'remove' => 'remove_footer_logo', 'folder' => 'website/branding', 'maxWidth' => 96],
             ['col' => 'favicon_path', 'file' => 'favicon_file', 'remove' => 'remove_favicon', 'folder' => 'website/branding', 'maxWidth' => 256],
             ['col' => 'hero_background_path', 'file' => 'hero_background_file', 'remove' => 'remove_hero_background', 'folder' => 'website/sections', 'maxWidth' => 1920],
             ['col' => 'hero_mascot_path', 'file' => 'hero_mascot_file', 'remove' => 'remove_hero_mascot', 'folder' => 'website/sections', 'maxWidth' => 1000],

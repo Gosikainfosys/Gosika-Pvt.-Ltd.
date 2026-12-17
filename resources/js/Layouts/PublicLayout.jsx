@@ -136,7 +136,13 @@ export default function PublicLayout({ children }) {
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-2.5 shrink-0">
                         {site?.logo_url ? (
-                            <img src={site.logo_url} alt={site.company_name} className="h-10 max-w-[180px] object-contain" />
+                            <img
+                                src={site.logo_url}
+                                alt={site?.company_name || 'GOSIKA INFOSYS PVT. LTD.'}
+                                width="95"
+                                height="40"
+                                className="h-10 w-[95px] object-contain"
+                            />
                         ) : (
                             <div className="flex items-center gap-2.5">
                                 <img src="/gosika-icon.svg" alt="Gosika" className="h-9 w-9" />
@@ -163,8 +169,8 @@ export default function PublicLayout({ children }) {
                                     target={item.open_in_new_tab ? '_blank' : undefined}
                                     className={`text-sm font-semibold transition relative py-1 ${
                                         isActive
-                                            ? 'text-[#FF5500] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF5500] after:rounded-full'
-                                            : 'text-[#0F2347] hover:text-[#FF5500]'
+                                            ? 'text-[#B83D00] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#B83D00] after:rounded-full'
+                                            : 'text-[#0F2347] hover:text-[#B83D00]'
                                     }`}
                                 >
                                     {item.label}
@@ -178,7 +184,7 @@ export default function PublicLayout({ children }) {
                         {site?.phone && (
                             <a
                                 href={`tel:${site.phone}`}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#FF9500] text-white text-xs font-bold shadow-sm hover:shadow-md transition"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B83D00] text-white text-xs font-bold shadow-sm hover:bg-[#8C2E00] hover:shadow-md transition"
                             >
                                 <Phone className="h-3.5 w-3.5" />
                                 <span>{site.phone}</span>
@@ -214,7 +220,7 @@ export default function PublicLayout({ children }) {
                                 onClick={() => setMobileMenuOpen(false)}
                                 className={`block px-3 py-2 rounded-lg text-sm font-semibold ${
                                     (item.url === '/' ? currentPath === '/' : currentPath.startsWith(item.url))
-                                        ? 'bg-[#FFF0E8] text-[#FF5500]'
+                                        ? 'bg-[#FFF0E8] text-[#B83D00]'
                                         : 'text-[#0F2347] hover:bg-slate-50'
                                 }`}
                             >
@@ -225,7 +231,7 @@ export default function PublicLayout({ children }) {
                             {site?.phone && (
                                 <a
                                     href={`tel:${site.phone}`}
-                                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#FF9500] text-white text-xs font-bold"
+                                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#B83D00] text-white text-xs font-bold"
                                 >
                                     <Phone className="h-3.5 w-3.5" />
                                     <span>{site.phone}</span>
@@ -278,7 +284,13 @@ export default function PublicLayout({ children }) {
                         {/* Brand */}
                         <div>
                             <div className="flex items-center gap-2.5 mb-4">
-                                <img src={site?.footer_logo_url || site?.logo_url || '/gosika-icon.svg'} alt={site?.company_name} className="h-9 w-9 object-contain" />
+                                <img
+                                    src={site?.footer_logo_url || site?.logo_url || '/gosika-icon.svg'}
+                                    alt={site?.company_name || 'GOSIKA INFOSYS PVT. LTD.'}
+                                    width="36"
+                                    height="36"
+                                    className="h-9 w-9 object-contain"
+                                />
                                 <div>
                                     <span className="block text-base font-black text-white tracking-tight">GOSIKA</span>
                                     <span className="block text-[10px] font-bold text-slate-400 tracking-wider uppercase">INFOSYS PVT. LTD.</span>
@@ -289,22 +301,22 @@ export default function PublicLayout({ children }) {
                             </p>
                             <div className="flex items-center gap-2.5">
                                 {social.facebook && (
-                                    <a href={social.facebook} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
+                                    <a href={social.facebook} target="_blank" rel="noreferrer" aria-label="GOSIKA on Facebook (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
                                         <Facebook className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.linkedin && (
-                                    <a href={social.linkedin} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
+                                    <a href={social.linkedin} target="_blank" rel="noreferrer" aria-label="GOSIKA on LinkedIn (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
                                         <Linkedin className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.youtube && (
-                                    <a href={social.youtube} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
+                                    <a href={social.youtube} target="_blank" rel="noreferrer" aria-label="GOSIKA on YouTube (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
                                         <Youtube className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.twitter && (
-                                    <a href={social.twitter} target="_blank" rel="noreferrer" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
+                                    <a href={social.twitter} target="_blank" rel="noreferrer" aria-label="GOSIKA on X (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
                                         <Twitter className="h-4 w-4" />
                                     </a>
                                 )}
@@ -313,7 +325,7 @@ export default function PublicLayout({ children }) {
 
                         {/* Quick Links */}
                         <div>
-                            <h4 className="text-sm font-bold text-white mb-4">Quick Links</h4>
+                            <h2 className="text-sm font-bold text-white mb-4">Quick Links</h2>
                             <ul className="space-y-2.5 text-xs">
                                 <li><Link href="/" className="hover:text-[#FF8547] transition">Home</Link></li>
                                 <li><Link href="/about" className="hover:text-[#FF8547] transition">About Us</Link></li>
@@ -326,7 +338,7 @@ export default function PublicLayout({ children }) {
 
                         {/* Our Services */}
                         <div>
-                            <h4 className="text-sm font-bold text-white mb-4">Our Services</h4>
+                            <h2 className="text-sm font-bold text-white mb-4">Our Services</h2>
                             <ul className="space-y-2.5 text-xs">
                                 {footerServices.map((srv) => (
                                     <li key={srv.id}>
@@ -340,7 +352,7 @@ export default function PublicLayout({ children }) {
 
                         {/* Contact Us */}
                         <div>
-                            <h4 className="text-sm font-bold text-white mb-4">Contact Us</h4>
+                            <h2 className="text-sm font-bold text-white mb-4">Contact Us</h2>
                             <ul className="space-y-3 text-xs">
                                 {site?.address && (
                                     <li className="flex items-start gap-2.5">
@@ -378,7 +390,8 @@ export default function PublicLayout({ children }) {
             <button
                 type="button"
                 onClick={() => setQuickEnquiryOpen(true)}
-                className={`fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold shadow-lg hover:shadow-xl transition ${projectInquiryVisible ? 'hidden' : 'inline-flex'}`}
+                aria-label="Open quick enquiry form"
+                className={`fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-[#B83D00] text-white text-xs font-bold shadow-lg hover:bg-[#8C2E00] hover:shadow-xl transition ${projectInquiryVisible ? 'hidden' : 'inline-flex'}`}
             >
                 <MessageSquarePlus className="h-4 w-4" />
                 <span className="hidden sm:inline">Quick Enquiry</span>
@@ -391,6 +404,7 @@ export default function PublicLayout({ children }) {
                         <button
                             type="button"
                             onClick={() => setQuickEnquiryOpen(false)}
+                            aria-label="Close quick enquiry form"
                             className="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         >
                             <X className="h-5 w-5" />
@@ -451,7 +465,7 @@ export default function PublicLayout({ children }) {
                             <button
                                 type="submit"
                                 disabled={quickForm.processing}
-                                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-60"
+                                className="w-full py-2.5 rounded-xl bg-[#B83D00] text-white text-sm font-bold shadow-sm hover:bg-[#8C2E00] hover:shadow-md transition disabled:opacity-60"
                             >
                                 {quickForm.processing ? 'Sending...' : 'Send Quick Enquiry'}
                             </button>

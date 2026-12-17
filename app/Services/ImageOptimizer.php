@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Format;
 
 /**
  * Lightweight image optimizer.
@@ -39,15 +41,29 @@ class ImageOptimizer
                     $img->scaleDown(width: $maxWidth);
                 }
 
-                $ext      = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
-                $filename = $path . '/' . uniqid('img_', true) . '.' . $ext;
+                $format = match (strtolower((string) $file->getMimeType())) {
+                    'image/png' => Format::PNG,
+                    'image/webp' => Format::WEBP,
+                    default => Format::JPEG,
+                };
+                $extension = match ($format) {
+                    Format::PNG => 'png',
+                    Format::WEBP => 'webp',
+                    default => 'jpg',
+                };
+                $encoded = $img->encodeUsingFormat($format, quality: $quality);
+                $filename = $path . '/' . uniqid('img_', true) . '.' . $extension;
 
                 // Encode and store
-                Storage::disk($disk)->put($filename, $img->toJpeg($quality));
+                Storage::disk($disk)->put($filename, $encoded);
 
                 return $filename;
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
                 // Fall through to plain storage below
+                Log::warning('Image optimization failed; storing the original upload.', [
+                    'path' => $path,
+                    'exception' => $exception,
+                ]);
             }
         }
 
