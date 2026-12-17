@@ -12,6 +12,7 @@ class PortfolioProject extends Model
         'project_name',
         'slug',
         'client_name',
+        'project_type',
         'category',
         'description',
         'technologies',

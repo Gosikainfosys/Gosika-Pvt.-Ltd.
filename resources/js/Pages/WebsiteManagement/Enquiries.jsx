@@ -401,6 +401,7 @@ export default function Enquiries({ enquiries, filters = {}, employees = [], ser
                                     <div><span className="text-gray-400">Phone:</span> <strong>{selected.phone || '—'}</strong></div>
                                     <div><span className="text-gray-400">Service:</span> <strong>{selected.interested_service || '—'}</strong></div>
                                     <div><span className="text-gray-400">Budget:</span> <strong>{selected.budget || '—'}</strong></div>
+                                    <div><span className="text-gray-400">Timeline:</span> <strong>{selected.project_timeline || '—'}</strong></div>
                                 </div>
                                 <div className="pt-2 border-t border-gray-200">
                                     <p className="text-gray-400 mb-1">Message:</p>

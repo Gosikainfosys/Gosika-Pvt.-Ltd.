@@ -4,373 +4,461 @@ import PublicLayout from '@/Layouts/PublicLayout';
 import PublicIcon from '@/Components/PublicIcon';
 import {
     ArrowRight,
-    PlayCircle,
-    Star,
-    ChevronLeft,
-    ChevronRight,
-    Calendar,
-    Send,
+    CalendarDays,
+    Check,
+    Code2,
+    GraduationCap,
+    Headset,
     Mail,
+    Phone,
+    Send,
+    ShieldCheck,
+    ShoppingBag,
+    Smartphone,
+    Store,
+    Utensils,
 } from 'lucide-react';
 
-export default function Home({ sections = {}, services = [], testimonials = [], blogs = [] }) {
-    const { site } = usePage().props;
+const industries = [
+    {
+        title: 'Restaurants & Hospitality',
+        description: 'Bring bookings, orders, stock, and day-to-day operations into a clearer digital workflow.',
+        icon: Utensils,
+    },
+    {
+        title: 'Retail & E-commerce',
+        description: 'Connect product catalogs, sales, inventory, and customer experiences across channels.',
+        icon: ShoppingBag,
+    },
+    {
+        title: 'Education',
+        description: 'Support student information, attendance, fees, and communication with connected applications.',
+        icon: GraduationCap,
+    },
+    {
+        title: 'Service Businesses',
+        description: 'Coordinate customer requests, teams, schedules, and reporting in one tailored system.',
+        icon: Headset,
+    },
+    {
+        title: 'Growing Enterprises',
+        description: 'Replace disconnected processes with software shaped around the way your organization works.',
+        icon: Store,
+    },
+];
+
+const processSteps = [
+    ['01', 'Discovery & consultation', 'We learn about your goals, users, workflows, and constraints.'],
+    ['02', 'Planning & UI/UX design', 'We agree on scope and map out a usable, practical experience.'],
+    ['03', 'Development & integration', 'We build in focused stages and connect the systems you rely on.'],
+    ['04', 'Testing & quality assurance', 'We check key flows, usability, and behavior before release.'],
+    ['05', 'Deployment & ongoing support', 'We help launch the solution and plan the next improvements.'],
+];
+
+const isExternalUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value);
+
+function SectionHeading({ eyebrow, title, description, align = 'left', light = false }) {
+    return (
+        <div className={`max-w-2xl ${align === 'center' ? 'mx-auto text-center' : ''}`}>
+            <p className={`text-xs font-bold uppercase tracking-[0.18em] ${light ? 'text-[#FF9A63]' : 'text-[#D94B00]'}`}>{eyebrow}</p>
+            <h2 className={`mt-3 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight ${light ? 'text-white' : 'text-[#0F2347]'}`}>{title}</h2>
+            {description && <p className={`mt-4 text-sm sm:text-base leading-relaxed ${light ? 'text-slate-300' : 'text-slate-600'}`}>{description}</p>}
+        </div>
+    );
+}
+
+export default function Home({ sections = {}, services = [], featuredProjects = [], testimonials = [], blogs = [] }) {
+    const { site, flash } = usePage().props;
     const hero = sections.hero;
-    const heroBgUrl = hero?.background_image_url || site?.hero_background_url || null;
-    const heroMascotUrl = hero?.mascot_image_url || site?.hero_mascot_url || null;
     const servicesHeader = sections.services_header;
-    const howWeWork = sections.how_we_work;
-    const testimonialsHeader = sections.testimonials_header;
     const blogsHeader = sections.blogs_header;
-    const connectWithUs = sections.connect_with_us;
-
     const [lang, setLang] = useState('ne');
-    const [testimonialIdx, setTestimonialIdx] = useState(0);
-
-    const newsletterForm = useForm({
+    const newsletterForm = useForm({ email: '', source_page: '/', website_url_hp: '' });
+    const serviceForm = useForm({
+        name: '',
+        company: '',
         email: '',
+        phone: '',
+        interested_service: '',
+        project_budget: '',
+        project_timeline: '',
+        message: '',
+        form_type: 'get_quote',
         source_page: '/',
         website_url_hp: '',
     });
 
-    const handleSubscribe = (e) => {
-        e.preventDefault();
+    const submitEnquiry = (event) => {
+        event.preventDefault();
+        serviceForm.post('/enquiry', {
+            preserveScroll: true,
+            onSuccess: () => serviceForm.reset(
+                'name',
+                'company',
+                'email',
+                'phone',
+                'interested_service',
+                'project_budget',
+                'project_timeline',
+                'message',
+            ),
+        });
+    };
+
+    const submitNewsletter = (event) => {
+        event.preventDefault();
         newsletterForm.post('/newsletter/subscribe', {
             preserveScroll: true,
             onSuccess: () => newsletterForm.reset('email'),
         });
     };
 
-    const steps = howWeWork?.content_json?.steps || [];
-    const visibleTestimonials = testimonials.length > 0 ? testimonials : [];
+    const phoneDigits = (site?.phone || '').replace(/\D/g, '');
+    const whatsappNumber = phoneDigits && !phoneDigits.startsWith('977') && phoneDigits.length === 10
+        ? `977${phoneDigits}`
+        : phoneDigits;
+    const workSteps = processSteps;
 
     return (
         <PublicLayout>
-            {/* 1. HERO SECTION */}
             {(!hero || hero.is_visible) && (
-                <section className="relative overflow-hidden bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#FFF7ED]">
-                    {heroBgUrl && (
-                        <>
-                            <img
-                                src={heroBgUrl}
-                                alt=""
-                                className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none"
-                            />
-                            <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-white/20 via-transparent to-transparent pointer-events-none" />
-                        </>
-                    )}
-
-                    {/* Decorative Corner Accents (shown when no custom hero background is set) */}
-                    {!heroBgUrl && (
-                        <>
-                            <div className="hidden lg:block absolute top-0 right-0 w-24 h-44 bg-gradient-to-b from-[#FF8A00] to-[#FF5500] rounded-bl-full opacity-90 pointer-events-none" />
-                            <div className="hidden lg:block absolute bottom-0 right-0 w-44 h-20 bg-gradient-to-r from-[#FF5500] to-[#0F2347] rounded-tl-full opacity-90 pointer-events-none" />
-                        </>
-                    )}
-
-                    <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                            {/* Left Text Column */}
-                            <div className="lg:col-span-7 space-y-5">
-                                <div className="flex flex-wrap items-center gap-3">
-                                    {hero?.badge_text && (
-                                        <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#0F2347] shadow-2xs">
-                                            {hero.badge_text}
-                                        </span>
-                                    )}
-                                    <div className="inline-flex rounded-full bg-white border border-slate-200 p-0.5 text-[11px] font-bold">
-                                        <button
-                                            type="button"
-                                            onClick={() => setLang('ne')}
-                                            className={`px-2.5 py-1 rounded-full transition ${lang === 'ne' ? 'bg-[#0F2347] text-white' : 'text-slate-600'}`}
-                                        >
-                                            नेपाली
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setLang('en')}
-                                            className={`px-2.5 py-1 rounded-full transition ${lang === 'en' ? 'bg-[#0F2347] text-white' : 'text-slate-600'}`}
-                                        >
-                                            EN
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#0F2347] leading-[1.18]">
-                                    {lang === 'ne' && hero?.title_ne ? hero.title_ne : (hero?.title || 'Grow Your Business Further With Digital Solutions')}
-                                </h1>
-
-                                <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-                                    {lang === 'ne' && hero?.description ? hero.description : (hero?.subtitle || hero?.description)}
-                                </p>
-
-                                <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                                    {hero?.primary_cta_text && (
-                                        <Link
-                                            href={hero.primary_cta_url || '/services'}
-                                            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-sm font-bold shadow-md hover:shadow-lg hover:scale-[1.01] transition"
-                                        >
-                                            <span>{hero.primary_cta_text}</span>
-                                            <ArrowRight className="h-4 w-4" />
-                                        </Link>
-                                    )}
-                                    {hero?.secondary_cta_text && (
-                                        <Link
-                                            href={hero.secondary_cta_url || '/about'}
-                                            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-slate-300 text-[#0F2347] text-sm font-bold hover:border-[#FF5500] hover:text-[#FF5500] transition shadow-2xs"
-                                        >
-                                            <PlayCircle className="h-4 w-4 text-[#0F2347]" />
-                                            <span>{hero.secondary_cta_text}</span>
-                                        </Link>
-                                    )}
+                <section className="overflow-hidden bg-[#F5F7FA]">
+                    <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
+                        <div className="relative z-10 lg:col-span-7">
+                            <div className="mb-6 flex flex-wrap items-center gap-3">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F2347]">
+                                    <span className="h-2 w-2 rounded-full bg-[#FF5500]" />
+                                    {hero?.badge_text || 'GOSIKA INFOSYS PVT. LTD. · NEPAL'}
+                                </span>
+                                <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 text-xs font-bold" aria-label="Select language">
+                                    <button
+                                        type="button"
+                                        aria-pressed={lang === 'ne'}
+                                        onClick={() => setLang('ne')}
+                                        className={`rounded-full px-3 py-1.5 ${lang === 'ne' ? 'bg-[#0F2347] text-white' : 'text-slate-600'}`}
+                                    >
+                                        नेपाली
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-pressed={lang === 'en'}
+                                        onClick={() => setLang('en')}
+                                        className={`rounded-full px-3 py-1.5 ${lang === 'en' ? 'bg-[#0F2347] text-white' : 'text-slate-600'}`}
+                                    >
+                                        EN
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* Right Mascot Column */}
-                            {(heroMascotUrl || !heroBgUrl) && (
-                                <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                                    <div className="relative">
-                                        <div className="absolute -inset-4 bg-gradient-to-tr from-[#EFF6FF] to-[#FFF0E8] rounded-full blur-2xl opacity-80" />
-                                        <img
-                                            src={heroMascotUrl || '/images/gosika-mascot.svg'}
-                                            alt="Gosika Infosys Mascot"
-                                            className="relative w-64 sm:w-72 lg:w-80 h-auto object-contain drop-shadow-xl"
-                                        />
-                                    </div>
-                                </div>
+                            <h1 className="max-w-3xl text-3xl font-black leading-[1.14] tracking-tight text-[#0F2347] sm:text-4xl lg:text-5xl xl:text-[3.5rem]">
+                                {lang === 'ne' && hero?.title_ne
+                                    ? hero.title_ne
+                                    : (hero?.title || 'Software that moves your business forward.')}
+                            </h1>
+                            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                                {lang === 'ne'
+                                    ? (hero?.description || 'GOSIKA INFOSYS PVT. LTD. ले व्यवसायका आवश्यकता अनुसार सफ्टवेयर, वेब तथा मोबाइल एप र व्यवस्थापन समाधान विकास गर्छ।')
+                                    : (hero?.subtitle || hero?.description || 'GOSIKA INFOSYS PVT. LTD. builds custom software, web and mobile applications, and business systems around the way your team works.')}
+                            </p>
+
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                <a
+                                    href="#project-inquiry"
+                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#E94E00] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C94100] focus:outline-none focus:ring-2 focus:ring-[#E94E00] focus:ring-offset-2"
+                                >
+                                    Request a Free Consultation <ArrowRight className="h-4 w-4" />
+                                </a>
+                                <Link
+                                    href="/portfolio"
+                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#0F2347]/20 bg-white px-6 py-3 text-sm font-bold text-[#0F2347] transition hover:border-[#0F2347] focus:outline-none focus:ring-2 focus:ring-[#0F2347] focus:ring-offset-2"
+                                >
+                                    Explore Our Work
+                                </Link>
+                            </div>
+                            {site?.phone && (
+                                <a href={`tel:${site.phone}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#0F2347] hover:text-[#D94B00]">
+                                    <Phone className="h-4 w-4 text-[#D94B00]" /> Talk to our team: {site.phone}
+                                </a>
                             )}
+                        </div>
+
+                        <div className="relative flex min-h-64 items-center justify-center lg:col-span-5 lg:min-h-[25rem]">
+                            <div className="absolute right-4 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#E7EDF5] sm:h-80 sm:w-80" />
+                            <div className="absolute right-0 top-1/2 h-52 w-52 -translate-y-1/2 rounded-full border border-[#D6DFEA] sm:h-64 sm:w-64" />
+                            <img
+                                src={hero?.mascot_image_url || site?.hero_mascot_url || '/images/gosika-mascot.svg'}
+                                alt="GOSIKA Infosys digital solutions"
+                                fetchPriority="high"
+                                className="relative z-10 max-h-72 w-auto max-w-full object-contain sm:max-h-80 lg:max-h-[22rem]"
+                            />
                         </div>
                     </div>
                 </section>
             )}
 
-            {/* 2. SERVICES SECTION */}
-            {(!servicesHeader || servicesHeader.is_visible) && services.length > 0 && (
-                <section className="py-16 bg-white">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center max-w-2xl mx-auto mb-10">
-                            <div className="flex items-center justify-center gap-3 mb-2">
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
-                                <span className="text-xs font-bold text-[#0F2347] uppercase tracking-wider">
-                                    {servicesHeader?.badge_text || 'Our Services'}
-                                </span>
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
+            <section aria-label="GOSIKA capabilities" className="border-y border-slate-200 bg-white">
+                <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 py-6 sm:px-6 md:grid-cols-4 md:gap-8 lg:px-8">
+                    {[
+                        ['GOSIKA ERP', 'Business management systems'],
+                        ['Custom software', 'Built around your workflows'],
+                        ['Web applications', 'Responsive digital products'],
+                        ['Mobile applications', 'For customers and teams'],
+                    ].map(([label, detail]) => (
+                        <div key={label} className="flex items-start gap-3">
+                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF1E9] text-[#D94B00]">
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <p className="text-sm font-bold text-[#0F2347]">{label}</p>
+                                <p className="mt-1 text-xs leading-relaxed text-slate-500">{detail}</p>
                             </div>
-                            <h2 className="text-2xl sm:text-3xl font-black text-[#0F2347]">
-                                {servicesHeader?.title || 'Comprehensive IT Solutions for Your Business'}
-                            </h2>
-                            {servicesHeader?.description && (
-                                <p className="text-sm text-slate-500 mt-2">{servicesHeader.description}</p>
-                            )}
                         </div>
+                    ))}
+                </div>
+            </section>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {(!servicesHeader || servicesHeader.is_visible) && services.length > 0 && (
+                <section className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <SectionHeading
+                            eyebrow={servicesHeader?.badge_text || 'What we do'}
+                            title={servicesHeader?.title || 'Technology services for real business needs'}
+                            description={servicesHeader?.description || 'From a new customer-facing application to connected business operations, we build practical digital solutions with your team.'}
+                        />
+                        <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {services.slice(0, 6).map((service) => (
-                                <Link
-                                    key={service.id}
-                                    href={`/services/${service.slug}`}
-                                    className="group bg-white rounded-2xl border border-slate-100 p-5 text-center shadow-sm hover:shadow-md hover:border-[#FFD6C0] transition flex flex-col items-center justify-center gap-3"
-                                >
-                                    <div
-                                        className="h-14 w-14 rounded-2xl flex items-center justify-center transition group-hover:scale-105"
-                                        style={{ backgroundColor: service.icon_bg || '#FFF0E8' }}
-                                    >
+                                <article key={service.id} className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#F0B08D] hover:shadow-md sm:p-6">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF1E9]">
                                         <PublicIcon
                                             icon={service.icon}
                                             iconUrl={service.icon_url}
-                                            className="h-7 w-7"
-                                            color={service.icon_color || '#FF5500'}
+                                            className="h-6 w-6"
+                                            color={service.icon_color || '#D94B00'}
                                         />
                                     </div>
-                                    <h3 className="text-xs sm:text-sm font-bold text-[#0F2347] group-hover:text-[#FF5500] transition leading-snug">
-                                        {service.title}
-                                    </h3>
-                                </Link>
+                                    <h3 className="mt-5 text-lg font-extrabold leading-snug text-[#0F2347]">{service.title}</h3>
+                                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{service.short_description}</p>
+                                    <Link
+                                        href={`/services/${service.slug}`}
+                                        className="mt-5 inline-flex min-h-10 items-center gap-2 self-start text-sm font-bold text-[#C94100] hover:text-[#0F2347] focus:outline-none focus:ring-2 focus:ring-[#D94B00] focus:ring-offset-2"
+                                    >
+                                        Learn more <ArrowRight className="h-4 w-4" />
+                                    </Link>
+                                </article>
                             ))}
                         </div>
                     </div>
                 </section>
             )}
 
-            {/* 3. HOW WE WORK SECTION */}
-            {(!howWeWork || howWeWork.is_visible) && (
-                <section className="py-12 bg-white">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="rounded-3xl bg-gradient-to-r from-[#FFF9F2] via-[#F8FAFC] to-[#ECFDF5]/60 border border-slate-100 p-8 sm:p-10 lg:p-12 shadow-xs">
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                                <div className="lg:col-span-4 space-y-4">
-                                    <div className="flex items-center gap-2">
-                                        <span className="h-0.5 w-6 bg-[#FF8A00]" />
-                                        <span className="text-xs font-bold text-[#0F2347] uppercase tracking-wider">
-                                            {howWeWork?.badge_text || 'How We Work'}
-                                        </span>
-                                    </div>
-                                    <h2 className="text-2xl sm:text-3xl font-black text-[#0F2347] leading-tight">
-                                        {howWeWork?.title || 'Enjoy seamless service with our easy steps!'}
-                                    </h2>
-                                    <p className="text-sm text-slate-600 leading-relaxed">
-                                        {howWeWork?.description}
-                                    </p>
-                                    {howWeWork?.primary_cta_text && (
-                                        <Link
-                                            href={howWeWork.primary_cta_url || '/contact?type=start_project'}
-                                            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold shadow-sm hover:shadow-md transition"
-                                        >
-                                            <span>{howWeWork.primary_cta_text}</span>
-                                            <ArrowRight className="h-3.5 w-3.5" />
-                                        </Link>
-                                    )}
-                                </div>
-
-                                <div className="lg:col-span-8">
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 relative">
-                                        {steps.map((step, idx) => (
-                                            <div key={idx} className="text-center flex flex-col items-center">
-                                                <div className="h-16 w-16 rounded-2xl bg-white shadow-sm border border-slate-100 flex items-center justify-center mb-4">
-                                                    <PublicIcon icon={step.icon} className="h-7 w-7 text-[#0F2347]" />
-                                                </div>
-                                                <h3 className="text-sm font-extrabold text-[#0F2347] mb-1">
-                                                    {step.step_number ? `${step.step_number}. ` : ''}{step.title}
-                                                </h3>
-                                                <p className="text-xs text-slate-500 max-w-[180px]">{step.description}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* 4. TESTIMONIALS SECTION */}
-            {(!testimonialsHeader || testimonialsHeader.is_visible) && visibleTestimonials.length > 0 && (
-                <section className="py-16 bg-slate-50/60">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center max-w-2xl mx-auto mb-10">
-                            <div className="flex items-center justify-center gap-3 mb-2">
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
-                                <span className="text-xs font-bold text-[#0F2347] uppercase tracking-wider">
-                                    {testimonialsHeader?.badge_text || 'What Our Clients Say'}
+            <section className="bg-[#F5F7FA] py-16 sm:py-20">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <SectionHeading
+                        eyebrow="Where we help"
+                        title="Solutions shaped around your industry"
+                        description="We start with the people, processes, and day-to-day challenges your software needs to support."
+                    />
+                    <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {industries.map(({ title, description, icon: Icon }) => (
+                            <article key={title} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0F2347] text-white">
+                                    <Icon className="h-5 w-5" aria-hidden="true" />
                                 </span>
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
-                            </div>
-                            <h2 className="text-2xl sm:text-3xl font-black text-[#0F2347]">
-                                {testimonialsHeader?.title || 'Trusted by Businesses Across Nepal'}
-                            </h2>
-                        </div>
-
-                        <div className="relative">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                {visibleTestimonials.slice(testimonialIdx, testimonialIdx + 3).map((item) => (
-                                    <div key={item.id} className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm flex flex-col justify-between">
-                                        <div>
-                                            <span className="text-3xl font-serif font-black text-[#FF8A00] leading-none block mb-2">“</span>
-                                            <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                                                {item.content}
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                {item.client_photo_url ? (
-                                                    <img src={item.client_photo_url} alt={item.client_name} className="h-10 w-10 rounded-full object-cover shrink-0" />
-                                                ) : (
-                                                    <div className="h-10 w-10 rounded-full bg-[#EFF6FF] text-[#0F2347] font-bold flex items-center justify-center shrink-0 text-sm">
-                                                        {item.client_name?.charAt(0)}
-                                                    </div>
-                                                )}
-                                                <div className="min-w-0">
-                                                    <p className="text-xs font-bold text-[#0F2347] truncate">{item.client_name}</p>
-                                                    <p className="text-[11px] text-slate-500 truncate">
-                                                        {[item.designation, item.company].filter(Boolean).join(', ')}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-0.5 shrink-0">
-                                                {Array.from({ length: item.rating || 5 }).map((_, i) => (
-                                                    <Star key={i} className="h-3.5 w-3.5 fill-[#FF8A00] text-[#FF8A00]" />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {visibleTestimonials.length > 3 && (
-                                <div className="flex justify-center gap-2 mt-6">
-                                    <button
-                                        type="button"
-                                        onClick={() => setTestimonialIdx((prev) => Math.max(0, prev - 1))}
-                                        className="p-2 rounded-full bg-white border border-slate-200 hover:border-[#FF5500] text-slate-600"
-                                    >
-                                        <ChevronLeft className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setTestimonialIdx((prev) => (prev + 3 < visibleTestimonials.length ? prev + 1 : 0))}
-                                        className="p-2 rounded-full bg-white border border-slate-200 hover:border-[#FF5500] text-slate-600"
-                                    >
-                                        <ChevronRight className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                                <h3 className="mt-4 text-base font-extrabold text-[#0F2347]">{title}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+                            </article>
+                        ))}
                     </div>
-                </section>
-            )}
+                </div>
+            </section>
 
-            {/* 5. LATEST & POPULAR BLOGS */}
-            {(!blogsHeader || blogsHeader.is_visible) && blogs.length > 0 && (
-                <section className="py-16 bg-white">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center max-w-2xl mx-auto mb-10">
-                            <div className="flex items-center justify-center gap-3 mb-2">
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
-                                <span className="text-xs font-bold text-[#0F2347] uppercase tracking-wider">
-                                    {blogsHeader?.badge_text || 'Our Latest & Popular Blogs'}
-                                </span>
-                                <span className="h-0.5 w-8 bg-[#FF8A00] rounded-full" />
-                            </div>
-                            <h2 className="text-2xl sm:text-3xl font-black text-[#0F2347]">
-                                {blogsHeader?.title || 'Insights, Tips & Updates'}
-                            </h2>
+            <section className="bg-white py-16 sm:py-20">
+                <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+                    <div className="lg:col-span-4">
+                        <SectionHeading
+                            eyebrow="A practical technology partner"
+                            title="Why work with GOSIKA?"
+                            description="We focus on technology that serves your business, not technology for its own sake."
+                        />
+                        <Link href="/about" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#0F2347]/20 px-4 py-2.5 text-sm font-bold text-[#0F2347] hover:border-[#0F2347]">
+                            About GOSIKA <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8">
+                        {[
+                            [Code2, 'Business-first development', 'We begin with your requirements and workflows, then choose a fitting approach.'],
+                            [Smartphone, 'Responsive, modern experiences', 'We build responsive web and mobile applications with technologies suited to the project.'],
+                            [ShieldCheck, 'Careful engineering', 'We consider access, data handling, and quality checks throughout delivery.'],
+                            [Headset, 'Support beyond launch', 'We can help your team maintain, improve, and get more from the solution.'],
+                        ].map(([Icon, title, description]) => (
+                            <article key={title} className="rounded-xl border border-slate-200 p-5">
+                                <Icon className="h-5 w-5 text-[#D94B00]" aria-hidden="true" />
+                                <h3 className="mt-3 text-base font-extrabold text-[#0F2347]">{title}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+                            </article>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {featuredProjects.length > 0 && (
+                <section id="featured-work" className="bg-[#0F2347] py-16 text-white sm:py-20">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                            <SectionHeading
+                                light
+                                eyebrow="Selected work"
+                                title="OUR WORK & DIGITAL SOLUTIONS"
+                                description="A selection of published products and project work from the GOSIKA portfolio."
+                            />
+                            <Link href="/portfolio" className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-white/30 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10">
+                                View portfolio <ArrowRight className="h-4 w-4" />
+                            </Link>
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            {blogs.map((post) => (
-                                <article key={post.id} className="group bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-                                    <div className="h-44 bg-gradient-to-br from-[#EFF6FF] to-[#FFF0E8] overflow-hidden">
-                                        {post.featured_image_url ? (
-                                            <img src={post.featured_image_url} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                        <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                            {featuredProjects.map((project) => {
+                                const isGosikaProduct = project.project_type === 'company_product';
+                                return (
+                                    <article key={project.id} className="overflow-hidden rounded-xl border border-white/15 bg-white text-[#0F2347]">
+                                        {project.thumbnail_url ? (
+                                            <img
+                                                src={project.thumbnail_url}
+                                                alt={`${project.project_name} project preview`}
+                                                loading="lazy"
+                                                className="aspect-[16/9] w-full object-cover"
+                                            />
                                         ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-[#0F2347]/20 font-black text-2xl">
-                                                GOSIKA BLOG
+                                            <div className="flex aspect-[16/9] items-center justify-center bg-[#E8EDF4]">
+                                                <span className="text-sm font-semibold text-slate-500">Project preview unavailable</span>
                                             </div>
                                         )}
-                                    </div>
-                                    <div className="p-5 flex-1 flex flex-col justify-between">
-                                        <div>
-                                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EFF6FF] text-[#0F2347] text-[11px] font-semibold mb-3">
-                                                <Calendar className="h-3 w-3 text-[#2563EB]" />
-                                                <span>
-                                                    {post.published_at
-                                                        ? new Date(post.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                                                        : 'Recent'}
+                                        <div className="p-5">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="rounded-full bg-[#FFF1E9] px-2.5 py-1 text-[11px] font-bold text-[#B63D00]">
+                                                    {{
+                                                        company_product: 'GOSIKA COMPANY PRODUCT',
+                                                        demonstration: 'DEMONSTRATION PROJECT',
+                                                        client_project: 'COMPLETED CLIENT WORK',
+                                                    }[project.project_type] || 'PORTFOLIO ENTRY'}
                                                 </span>
+                                                {project.category && (
+                                                    <span className="text-xs text-slate-500">{project.category}</span>
+                                                )}
                                             </div>
-                                            <h3 className="text-base font-bold text-[#0F2347] group-hover:text-[#FF5500] transition mb-2 line-clamp-2">
-                                                <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-                                            </h3>
-                                            {post.excerpt && (
-                                                <p className="text-xs text-slate-500 line-clamp-2 mb-4">{post.excerpt}</p>
+                                            <h3 className="mt-3 text-lg font-extrabold">{project.project_name}</h3>
+                                            {project.description && (
+                                                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{project.description}</p>
+                                            )}
+                                            {project.technologies?.length > 0 && (
+                                                <div className="mt-4 flex flex-wrap gap-2" aria-label="Technologies used">
+                                                    {project.technologies.slice(0, 4).map((technology) => (
+                                                        <span key={technology} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
+                                                            {technology}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            <div className="mt-5 flex flex-wrap gap-4 border-t border-slate-100 pt-4">
+                                                <Link href={`/portfolio/${project.slug}`} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-[#B63D00] hover:text-[#0F2347]">
+                                                    View project <ArrowRight className="h-4 w-4" />
+                                                </Link>
+                                                {isExternalUrl(project.project_url) && (
+                                                    <a href={project.project_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-sm font-semibold text-slate-600 hover:text-[#0F2347]">
+                                                        Live demo <span className="sr-only">(opens in a new tab)</span>
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            <section className="bg-[#F5F7FA] py-16 sm:py-20">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <SectionHeading
+                        eyebrow="Our process"
+                        title="From first conversation to ongoing support"
+                        description="Clear steps keep the work aligned with your goals and give your team regular opportunities to review progress."
+                    />
+                    <ol className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        {workSteps.map(([number, title, description]) => (
+                            <li key={number} className="rounded-xl border border-slate-200 bg-white p-5">
+                                <span className="text-sm font-black tracking-widest text-[#D94B00]">{number}</span>
+                                <h3 className="mt-3 text-base font-extrabold leading-snug text-[#0F2347]">{title}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            {testimonials.length > 0 && (
+                <section className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <SectionHeading eyebrow="Customer feedback" title="What our clients say" align="center" />
+                        <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
+                            {testimonials.slice(0, 3).map((item) => (
+                                <figure key={item.id} className="rounded-xl border border-slate-200 p-6">
+                                    <blockquote className="text-sm leading-relaxed text-slate-700">“{item.content}”</blockquote>
+                                    <figcaption className="mt-5 border-t border-slate-100 pt-4">
+                                        <p className="text-sm font-bold text-[#0F2347]">{item.client_name}</p>
+                                        <p className="mt-1 text-xs text-slate-500">{[item.designation, item.company].filter(Boolean).join(' · ')}</p>
+                                    </figcaption>
+                                </figure>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {(!blogsHeader || blogsHeader.is_visible) && blogs.length > 0 && (
+                <section className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                            <SectionHeading
+                                eyebrow={blogsHeader?.badge_text || 'From the blog'}
+                                title={blogsHeader?.title || 'Ideas for your digital journey'}
+                                description={blogsHeader?.description || 'Practical perspectives on software, business systems, and technology.'}
+                            />
+                            <Link href="/blog" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-[#B63D00] hover:text-[#0F2347]">
+                                All articles <ArrowRight className="h-4 w-4" />
+                            </Link>
+                        </div>
+                        <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
+                            {blogs.slice(0, 3).map((post) => (
+                                <article key={post.id} className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                    {post.featured_image_url ? (
+                                        <img
+                                            src={post.featured_image_url}
+                                            alt={post.title}
+                                            loading="lazy"
+                                            className="aspect-[16/9] w-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="flex aspect-[16/9] items-center justify-center bg-[#E8EDF4] text-sm font-bold text-[#0F2347]/60">
+                                            GOSIKA INSIGHTS
+                                        </div>
+                                    )}
+                                    <div className="flex flex-1 flex-col p-5">
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                            {post.category?.name && <span className="font-bold text-[#B63D00]">{post.category.name}</span>}
+                                            {post.published_at && (
+                                                <time dateTime={post.published_at} className="inline-flex items-center gap-1.5">
+                                                    <CalendarDays className="h-3.5 w-3.5" />
+                                                    {new Date(post.published_at).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                </time>
                                             )}
                                         </div>
-                                        <Link
-                                            href={`/blog/${post.slug}`}
-                                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF5500] hover:gap-2.5 transition-all"
-                                        >
-                                            <span>Read More</span>
-                                            <ArrowRight className="h-3.5 w-3.5" />
+                                        <h3 className="mt-3 text-lg font-extrabold leading-snug text-[#0F2347]">
+                                            <Link href={`/blog/${post.slug}`} className="hover:text-[#B63D00]">{post.title}</Link>
+                                        </h3>
+                                        {post.excerpt && <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600 line-clamp-3">{post.excerpt}</p>}
+                                        <Link href={`/blog/${post.slug}`} className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-sm font-bold text-[#B63D00]">
+                                            Read more <ArrowRight className="h-4 w-4" />
                                         </Link>
                                     </div>
                                 </article>
@@ -380,50 +468,161 @@ export default function Home({ sections = {}, services = [], testimonials = [], 
                 </section>
             )}
 
-            {/* 6. CONNECT WITH US / NEWSLETTER BANNER */}
-            {(!connectWithUs || connectWithUs.is_visible) && (
-                <section className="py-12 bg-white">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="rounded-3xl bg-gradient-to-r from-[#0B1E3D] via-[#132E5C] to-[#0F2347] p-8 sm:p-10 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
-                            <div className="flex items-center gap-4 text-center lg:text-left">
-                                <div className="hidden sm:flex h-14 w-14 rounded-2xl bg-gradient-to-br from-[#FF5500] to-[#FF8A00] items-center justify-center shrink-0 shadow-md">
-                                    <Send className="h-6 w-6 text-white" />
-                                </div>
-                                <div>
-                                    <h2 className="text-xl sm:text-2xl font-black text-white">
-                                        {connectWithUs?.title || 'Connect with Us'}
-                                    </h2>
-                                    <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                                        {connectWithUs?.description || "Have a project in mind? Let's discuss how we can help you."}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <form onSubmit={handleSubscribe} className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white p-1.5 rounded-2xl sm:rounded-full shadow-inner min-w-0 lg:min-w-[420px]">
-                                <input type="text" name="website_url_hp" value={newsletterForm.data.website_url_hp} onChange={(e) => newsletterForm.setData('website_url_hp', e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" />
-                                <div className="flex items-center gap-2 px-3 flex-1">
-                                    <Mail className="h-4 w-4 text-[#FF5500] shrink-0" />
-                                    <input
-                                        type="email"
-                                        required
-                                        placeholder="Enter your email address"
-                                        value={newsletterForm.data.email}
-                                        onChange={(e) => newsletterForm.setData('email', e.target.value)}
-                                        className="w-full py-2 text-xs sm:text-sm text-[#0F2347] focus:outline-hidden bg-transparent"
-                                    />
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={newsletterForm.processing}
-                                    className="px-6 py-2.5 rounded-xl sm:rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold hover:shadow-md transition shrink-0 disabled:opacity-60"
-                                >
-                                    {newsletterForm.processing ? 'Subscribing...' : (connectWithUs?.primary_cta_text || 'Subscribe')}
-                                </button>
-                            </form>
-                        </div>
+            <section className="border-y border-slate-200 bg-[#F5F7FA] py-10">
+                <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+                    <div className="max-w-xl">
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#D94B00]">GOSIKA updates</p>
+                        <h2 className="mt-2 text-xl font-black text-[#0F2347]">Get occasional technology insights</h2>
+                        <p className="mt-1 text-sm text-slate-600">Subscribe for new articles and company updates.</p>
                     </div>
-                </section>
-            )}
+                    <form onSubmit={submitNewsletter} className="flex w-full flex-col gap-2 sm:flex-row md:max-w-xl">
+                        <input
+                            type="text"
+                            name="website_url_hp"
+                            value={newsletterForm.data.website_url_hp}
+                            onChange={(event) => newsletterForm.setData('website_url_hp', event.target.value)}
+                            className="hidden"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden="true"
+                        />
+                        <label htmlFor="homepage-newsletter-email" className="sr-only">Email address</label>
+                        <input
+                            id="homepage-newsletter-email"
+                            type="email"
+                            autoComplete="email"
+                            required
+                            value={newsletterForm.data.email}
+                            onChange={(event) => newsletterForm.setData('email', event.target.value)}
+                            placeholder="Your email address"
+                            className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 text-sm text-[#0F2347] outline-none focus:border-[#D94B00] focus:ring-2 focus:ring-[#D94B00]/20"
+                        />
+                        <button type="submit" disabled={newsletterForm.processing} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0F2347] px-5 py-3 text-sm font-bold text-white hover:bg-[#193566] disabled:opacity-60">
+                            <Mail className="h-4 w-4" />
+                            {newsletterForm.processing ? 'Subscribing…' : 'Subscribe'}
+                        </button>
+                        {newsletterForm.errors.email && <p role="alert" className="text-xs text-red-700 sm:basis-full">{newsletterForm.errors.email}</p>}
+                    </form>
+                </div>
+            </section>
+
+            <section id="project-inquiry" className="bg-[#0F2347] py-16 text-white sm:py-20">
+                <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+                    <div className="lg:col-span-5">
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF9A63]">Start a conversation</p>
+                        <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Let’s build something great together.</h2>
+                        <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300">
+                            Tell us what you are working on. Our team will review your project details and get back to you.
+                        </p>
+                        <div className="mt-7 flex flex-wrap gap-3">
+                            {site?.phone && (
+                                <>
+                                    <a href={`tel:${site.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-bold hover:bg-white/10">
+                                        <Phone className="h-4 w-4" /> Call {site.phone}
+                                    </a>
+                                    {whatsappNumber && (
+                                        <a
+                                            href={`https://wa.me/${whatsappNumber}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-bold hover:bg-white/10"
+                                        >
+                                            WhatsApp <span className="sr-only">(opens in a new tab)</span>
+                                        </a>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                        {site?.email && (
+                            <a href={`mailto:${site.email}`} className="mt-5 inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
+                                <Mail className="h-4 w-4" /> {site.email}
+                            </a>
+                        )}
+                    </div>
+
+                    <div className="rounded-xl bg-white p-5 text-[#0F2347] sm:p-7 lg:col-span-7">
+                        {flash?.success && (
+                            <p role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                                {flash.success}
+                            </p>
+                        )}
+                        <form onSubmit={submitEnquiry} className="space-y-4">
+                            <input
+                                type="text"
+                                name="website_url_hp"
+                                value={serviceForm.data.website_url_hp}
+                                onChange={(event) => serviceForm.setData('website_url_hp', event.target.value)}
+                                className="hidden"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                aria-hidden="true"
+                            />
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <Field label="Full name" error={serviceForm.errors.name}>
+                                    <input id="home-name" name="name" autoComplete="name" required maxLength={150} value={serviceForm.data.name} onChange={(event) => serviceForm.setData('name', event.target.value)} className={inputClass} />
+                                </Field>
+                                <Field label="Business name" error={serviceForm.errors.company}>
+                                    <input id="home-company" name="company" autoComplete="organization" maxLength={150} value={serviceForm.data.company} onChange={(event) => serviceForm.setData('company', event.target.value)} className={inputClass} />
+                                </Field>
+                                <Field label="Email" error={serviceForm.errors.email}>
+                                    <input id="home-email" name="email" type="email" autoComplete="email" required maxLength={150} value={serviceForm.data.email} onChange={(event) => serviceForm.setData('email', event.target.value)} className={inputClass} />
+                                </Field>
+                                <Field label="Phone" error={serviceForm.errors.phone}>
+                                    <input id="home-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} value={serviceForm.data.phone} onChange={(event) => serviceForm.setData('phone', event.target.value)} className={inputClass} />
+                                </Field>
+                                <Field label="Required service" error={serviceForm.errors.interested_service}>
+                                    <select id="home-service" name="interested_service" required value={serviceForm.data.interested_service} onChange={(event) => serviceForm.setData('interested_service', event.target.value)} className={inputClass}>
+                                        <option value="">Choose a service</option>
+                                        {services.map((service) => <option key={service.id} value={service.title}>{service.title}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label="Project budget" error={serviceForm.errors.project_budget}>
+                                    <select id="home-budget" name="project_budget" value={serviceForm.data.project_budget} onChange={(event) => serviceForm.setData('project_budget', event.target.value)} className={inputClass}>
+                                        <option value="">Select a range (optional)</option>
+                                        <option value="Under NPR 100,000">Under NPR 100,000</option>
+                                        <option value="NPR 100,000 - 300,000">NPR 100,000 – 300,000</option>
+                                        <option value="NPR 300,000 - 1,000,000">NPR 300,000 – 1,000,000</option>
+                                        <option value="NPR 1,000,000+">NPR 1,000,000+</option>
+                                    </select>
+                                </Field>
+                            </div>
+                            <Field label="Project timeline" error={serviceForm.errors.project_timeline}>
+                                <select id="home-timeline" name="project_timeline" value={serviceForm.data.project_timeline} onChange={(event) => serviceForm.setData('project_timeline', event.target.value)} className={inputClass}>
+                                    <option value="">Select a timeline (optional)</option>
+                                    <option value="As soon as possible">As soon as possible</option>
+                                    <option value="Within 1-3 months">Within 1–3 months</option>
+                                    <option value="Within 3-6 months">Within 3–6 months</option>
+                                    <option value="Flexible / to be discussed">Flexible / to be discussed</option>
+                                </select>
+                            </Field>
+                            <Field label="Project description" error={serviceForm.errors.message}>
+                                <textarea id="home-message" name="message" required minLength={5} maxLength={5000} rows={4} value={serviceForm.data.message} onChange={(event) => serviceForm.setData('message', event.target.value)} className={inputClass} placeholder="What are you looking to build or improve?" />
+                            </Field>
+                            <button
+                                type="submit"
+                                disabled={serviceForm.processing}
+                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#E94E00] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#C94100] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                            >
+                                <Send className="h-4 w-4" />
+                                {serviceForm.processing ? 'Sending inquiry…' : 'Request a free consultation'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
         </PublicLayout>
+    );
+}
+
+const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F2347] outline-none transition focus:border-[#D94B00] focus:ring-2 focus:ring-[#D94B00]/20';
+
+function Field({ label, error, children }) {
+    const id = React.Children.only(children).props.id;
+    return (
+        <div>
+            <label htmlFor={id} className="block text-xs font-bold text-[#0F2347]">{label}</label>
+            {children}
+            {error && <p role="alert" className="mt-1 text-xs font-medium text-red-700">{error}</p>}
+        </div>
     );
 }

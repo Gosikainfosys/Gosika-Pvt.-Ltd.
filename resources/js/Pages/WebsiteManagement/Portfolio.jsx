@@ -14,6 +14,7 @@ export default function Portfolio({ projects = [], omsProjects = [] }) {
         project_name: '',
         slug: '',
         client_name: '',
+        project_type: '',
         category: '',
         description: '',
         technologies: [],
@@ -38,6 +39,7 @@ export default function Portfolio({ projects = [], omsProjects = [] }) {
             project_name: p.project_name || '',
             slug: p.slug || '',
             client_name: p.client_name || '',
+            project_type: p.project_type || '',
             category: p.category || '',
             description: p.description || '',
             technologies: p.technologies || [],
@@ -89,7 +91,13 @@ export default function Portfolio({ projects = [], omsProjects = [] }) {
                                     {p.category && <span className="text-[11px] font-semibold text-gray-500">{p.category}</span>}
                                 </div>
                                 <h3 className="text-sm font-bold text-[#202124]">{p.project_name}</h3>
-                                <p className="text-[11px] text-gray-500 mb-2">{p.client_name || 'Internal / Product'}</p>
+                                <p className="text-[11px] text-gray-500 mb-2">
+                                    {{
+                                        company_product: 'Company product',
+                                        demonstration: 'Demonstration project',
+                                        client_project: 'Completed client work',
+                                    }[p.project_type] || 'Type not classified'}
+                                </p>
                                 <p className="text-xs text-gray-600 line-clamp-2">{p.description}</p>
                             </div>
                         </div>
@@ -119,7 +127,16 @@ export default function Portfolio({ projects = [], omsProjects = [] }) {
                             <input type="text" value={form.data.client_name} onChange={(e) => form.setData('client_name', e.target.value)} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg" />
                         </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <label className="block text-xs font-semibold mb-1">Portfolio item type</label>
+                            <select value={form.data.project_type} onChange={(e) => form.setData('project_type', e.target.value)} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-white">
+                                <option value="">Not classified</option>
+                                <option value="company_product">GOSIKA company product</option>
+                                <option value="demonstration">Demonstration project</option>
+                                <option value="client_project">Completed client work</option>
+                            </select>
+                        </div>
                         <div>
                             <label className="block text-xs font-semibold mb-1">Category</label>
                             <input type="text" value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg" placeholder="e.g. ERP & Business Systems" />

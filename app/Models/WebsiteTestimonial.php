@@ -15,12 +15,14 @@ class WebsiteTestimonial extends Model
         'content',
         'rating',
         'is_published',
+        'permission_confirmed',
         'display_order',
     ];
 
     protected $casts = [
         'rating' => 'integer',
         'is_published' => 'boolean',
+        'permission_confirmed' => 'boolean',
         'display_order' => 'integer',
     ];
 
@@ -38,6 +40,6 @@ class WebsiteTestimonial extends Model
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('is_published', true);
+        return $query->where('is_published', true)->where('permission_confirmed', true);
     }
 }

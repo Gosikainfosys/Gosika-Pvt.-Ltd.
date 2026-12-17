@@ -81,6 +81,7 @@ class WebsitePortfolioController extends Controller
             'project_name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', Rule::unique('portfolio_projects', 'slug')->ignore($ignoreId)],
             'client_name' => ['nullable', 'string', 'max:255'],
+            'project_type' => ['nullable', 'in:company_product,demonstration,client_project'],
             'category' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string'],
             'technologies' => ['nullable', 'array'],

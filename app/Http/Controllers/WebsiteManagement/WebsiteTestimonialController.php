@@ -72,6 +72,7 @@ class WebsiteTestimonialController extends Controller
             'content' => ['required', 'string', 'max:2000'],
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'is_published' => ['boolean'],
+            'permission_confirmed' => ['boolean'],
             'display_order' => ['integer', 'min:0'],
             'client_photo_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);

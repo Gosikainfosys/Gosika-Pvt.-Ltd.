@@ -101,11 +101,18 @@ class PublicWebsiteController extends Controller
         }
 
         $blogs = $blogsQuery->limit(max(1, min(12, $postCount)))->get();
+        $featuredProjects = PortfolioProject::published()
+            ->where('is_featured', true)
+            ->orderBy('display_order')
+            ->orderByDesc('completion_date')
+            ->limit(3)
+            ->get();
 
         return Inertia::render('Public/Home', [
             ...$this->sharedData('home'),
             'sections' => $sections,
             'services' => $services,
+            'featuredProjects' => $featuredProjects,
             'testimonials' => $testimonials,
             'blogs' => $blogs,
         ]);
@@ -346,8 +353,14 @@ class PublicWebsiteController extends Controller
             'email' => ['required', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:40'],
             'company' => ['nullable', 'string', 'max:150'],
-            'interested_service' => ['nullable', 'string', 'max:150'],
+            'interested_service' => [
+                \Illuminate\Validation\Rule::requiredIf($request->input('form_type') === 'get_quote'),
+                'nullable',
+                'string',
+                'max:150',
+            ],
             'project_budget' => ['nullable', 'string', 'max:100'],
+            'project_timeline' => ['nullable', 'string', 'max:100'],
             'message' => ['required', 'string', 'min:5', 'max:5000'],
             'source_page' => ['nullable', 'string', 'max:255'],
             'form_type' => ['nullable', 'in:quick_enquiry,contact_us,get_quote,start_project,service_enquiry'],
@@ -356,10 +369,11 @@ class PublicWebsiteController extends Controller
         $enquiry = WebsiteEnquiry::create([
             'name' => strip_tags($validated['name']),
             'email' => $validated['email'],
-            'phone' => $validated['phone'] ? strip_tags($validated['phone']) : null,
-            'company' => $validated['company'] ? strip_tags($validated['company']) : null,
+            'phone' => !empty($validated['phone']) ? strip_tags($validated['phone']) : null,
+            'company' => !empty($validated['company']) ? strip_tags($validated['company']) : null,
             'interested_service' => $validated['interested_service'] ?? null,
             'project_budget' => $validated['project_budget'] ?? null,
+            'project_timeline' => $validated['project_timeline'] ?? null,
             'message' => strip_tags($validated['message']),
             'source_page' => $validated['source_page'] ?? url()->previous(),
             'form_type' => $validated['form_type'] ?? 'contact_us',

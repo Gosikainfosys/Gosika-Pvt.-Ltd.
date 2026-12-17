@@ -15,7 +15,8 @@ export default function Testimonials({ testimonials = [] }) {
         company: '',
         content: '',
         rating: 5,
-        is_published: true,
+        is_published: false,
+        permission_confirmed: false,
         display_order: 0,
         client_photo_file: null,
     });
@@ -23,7 +24,7 @@ export default function Testimonials({ testimonials = [] }) {
     const openCreate = () => {
         setEditing(null);
         form.reset();
-        form.setData({ client_name: '', designation: '', company: '', content: '', rating: 5, is_published: true, display_order: testimonials.length + 1, client_photo_file: null });
+        form.setData({ client_name: '', designation: '', company: '', content: '', rating: 5, is_published: false, permission_confirmed: false, display_order: testimonials.length + 1, client_photo_file: null });
         setModalOpen(true);
     };
 
@@ -35,7 +36,8 @@ export default function Testimonials({ testimonials = [] }) {
             company: item.company || '',
             content: item.content || '',
             rating: item.rating || 5,
-            is_published: !!item.is_published,
+            is_published: !!item.is_published && !!item.permission_confirmed,
+            permission_confirmed: !!item.permission_confirmed,
             display_order: item.display_order || 0,
             client_photo_file: null,
         });
@@ -72,7 +74,9 @@ export default function Testimonials({ testimonials = [] }) {
                     <div key={t.id} className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-3">
-                                <Badge variant={t.is_published ? 'success' : 'warning'}>{t.is_published ? 'Published' : 'Unpublished'}</Badge>
+                                <Badge variant={t.is_published && t.permission_confirmed ? 'success' : 'warning'}>
+                                    {t.is_published && t.permission_confirmed ? 'Published' : t.permission_confirmed ? 'Unpublished' : 'Consent not recorded'}
+                                </Badge>
                                 <div className="flex items-center gap-0.5">
                                     {Array.from({ length: t.rating || 5 }).map((_, i) => (
                                         <Star key={i} className="h-3.5 w-3.5 fill-[#FF8A00] text-[#FF8A00]" />
@@ -132,7 +136,14 @@ export default function Testimonials({ testimonials = [] }) {
                             <input type="file" accept="image/*" onChange={(e) => form.setData('client_photo_file', e.target.files[0])} className="text-xs" />
                         </div>
                         <label className="inline-flex items-center gap-2 text-xs font-semibold pt-4">
-                            <input type="checkbox" checked={form.data.is_published} onChange={(e) => form.setData('is_published', e.target.checked)} className="rounded text-[#FF5500]" />
+                            <input type="checkbox" checked={form.data.permission_confirmed} onChange={(e) => {
+                                form.setData('permission_confirmed', e.target.checked);
+                                if (!e.target.checked) form.setData('is_published', false);
+                            }} className="rounded text-[#FF5500]" />
+                            Permission to publish confirmed
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold pt-4">
+                            <input type="checkbox" checked={form.data.is_published} disabled={!form.data.permission_confirmed} onChange={(e) => form.setData('is_published', e.target.checked)} className="rounded text-[#FF5500] disabled:opacity-50" />
                             Published
                         </label>
                     </div>

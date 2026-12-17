@@ -15,6 +15,7 @@ class WebsiteEnquiry extends Model
         'company',
         'interested_service',
         'project_budget',
+        'project_timeline',
         'message',
         'source_page',
         'form_type',

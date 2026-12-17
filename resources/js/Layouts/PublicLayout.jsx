@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Phone,
@@ -37,7 +37,20 @@ export default function PublicLayout({ children }) {
     const { site, navItems = [], footerServices = [], seo = {}, flash } = usePage().props;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [quickEnquiryOpen, setQuickEnquiryOpen] = useState(false);
+    const [projectInquiryVisible, setProjectInquiryVisible] = useState(false);
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+    useEffect(() => {
+        const inquirySection = document.getElementById('project-inquiry');
+        if (!inquirySection) return undefined;
+
+        const observer = new IntersectionObserver(([entry]) => {
+            setProjectInquiryVisible(entry.isIntersecting);
+        }, { threshold: 0.1 });
+        observer.observe(inquirySection);
+
+        return () => observer.disconnect();
+    }, []);
 
     const quickForm = useForm({
         name: '',
@@ -140,7 +153,7 @@ export default function PublicLayout({ children }) {
                     </Link>
 
                     {/* Desktop Navigation */}
-                    <nav className="hidden lg:flex items-center gap-6">
+                    <nav className="hidden xl:flex items-center gap-6">
                         {navItems.map((item) => {
                             const isActive = item.url === '/' ? currentPath === '/' : currentPath.startsWith(item.url);
                             return (
@@ -161,7 +174,7 @@ export default function PublicLayout({ children }) {
                     </nav>
 
                     {/* Desktop Right CTAs */}
-                    <div className="hidden lg:flex items-center gap-3 shrink-0">
+                    <div className="hidden xl:flex items-center gap-3 shrink-0">
                         {site?.phone && (
                             <a
                                 href={`tel:${site.phone}`}
@@ -184,7 +197,7 @@ export default function PublicLayout({ children }) {
                     <button
                         type="button"
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                        className="lg:hidden p-2 rounded-lg text-[#0F2347] hover:bg-slate-100"
+                        className="xl:hidden p-2 rounded-lg text-[#0F2347] hover:bg-slate-100"
                         aria-label="Toggle Menu"
                     >
                         {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -193,7 +206,7 @@ export default function PublicLayout({ children }) {
 
                 {/* Mobile Navigation Drawer */}
                 {mobileMenuOpen && (
-                    <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 shadow-lg">
+                    <div className="xl:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 shadow-lg">
                         {navItems.map((item) => (
                             <Link
                                 key={item.id}
@@ -365,7 +378,7 @@ export default function PublicLayout({ children }) {
             <button
                 type="button"
                 onClick={() => setQuickEnquiryOpen(true)}
-                className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold shadow-lg hover:shadow-xl transition"
+                className={`fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold shadow-lg hover:shadow-xl transition ${projectInquiryVisible ? 'hidden' : 'inline-flex'}`}
             >
                 <MessageSquarePlus className="h-4 w-4" />
                 <span className="hidden sm:inline">Quick Enquiry</span>
