@@ -1,2 +1,36 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /verify-id/
+Disallow: /website-management
+Disallow: /api/
+Disallow: /employees
+Disallow: /departments
+Disallow: /attendance
+Disallow: /leave-management
+Disallow: /holidays
+Disallow: /payroll
+Disallow: /employee-id-cards
+Disallow: /projects
+Disallow: /tasks
+Disallow: /meetings
+Disallow: /calendar
+Disallow: /announcements
+Disallow: /finance
+Disallow: /assets
+Disallow: /inventory
+Disallow: /suppliers
+Disallow: /documents
+Disallow: /employee-documents
+Disallow: /document-templates
+Disallow: /reports
+Disallow: /company-settings
+Disallow: /audit-logs
+Disallow: /profile
+Disallow: /notifications
+
+Sitemap: https://gosikainfosys.com.np/sitemap.xml

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title inertia>{{ config('app.name', 'GOSIKA Office') }}</title>
+    <title inertia>GOSIKA INFOSYS PVT. LTD.</title>
 
     @php($companyLogoUrl = app(\App\Services\CorporateReportSettingsService::class)->forReport()['logo_url'])
     @php($websiteFaviconUrl = \App\Models\WebsiteSetting::first()?->favicon_url)

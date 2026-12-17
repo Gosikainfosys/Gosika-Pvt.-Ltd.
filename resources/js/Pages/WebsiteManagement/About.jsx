@@ -3,7 +3,16 @@ import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Save, ExternalLink } from 'lucide-react';
 
+const DEFAULT_STATS = [
+    { label: 'Projects Delivered', value: '120+' },
+    { label: 'Active Enterprise Clients', value: '65+' },
+    { label: 'Years of Excellence', value: '6+' },
+    { label: 'Support Availability', value: '24/7' },
+];
+
 export default function About({ section }) {
+    const storedContent = section?.content_json ?? {};
+    const storedStats = Array.isArray(storedContent.stats) ? storedContent.stats : [];
     const form = useForm({
         badge_text: section?.badge_text ?? '',
         title: section?.title ?? '',
@@ -11,12 +20,27 @@ export default function About({ section }) {
         description: section?.description ?? '',
         is_visible: section?.is_visible ?? true,
         display_order: section?.display_order ?? 1,
-        content_json: section?.content_json ?? { mission: '', vision: '', stats: [] },
+        content_json: {
+            ...storedContent,
+            mission: storedContent.mission ?? '',
+            vision: storedContent.vision ?? '',
+            stats: DEFAULT_STATS.map((stat, index) => ({
+                label: storedStats[index]?.label ?? stat.label,
+                value: storedStats[index]?.value ?? stat.value,
+            })),
+        },
     });
 
     const submit = (e) => {
         e.preventDefault();
         form.post(`/website-management/sections/${section.id}`, { preserveScroll: true });
+    };
+
+    const updateStat = (index, field, value) => {
+        const stats = form.data.content_json.stats.map((stat, statIndex) => (
+            statIndex === index ? { ...stat, [field]: value } : stat
+        ));
+        form.setData('content_json', { ...form.data.content_json, stats });
     };
 
     return (
@@ -59,6 +83,42 @@ export default function About({ section }) {
                     <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-1">Vision Statement</label>
                         <textarea rows={3} value={form.data.content_json?.vision ?? ''} onChange={(e) => form.setData('content_json', { ...form.data.content_json, vision: e.target.value })} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg" />
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <div>
+                        <h2 className="text-sm font-bold text-gray-800">About Page Highlights</h2>
+                        <p className="text-xs text-gray-500">Edit the four counters shown on the public About page.</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {form.data.content_json.stats.map((stat, index) => (
+                            <div key={index} className="p-4 border border-gray-100 rounded-lg space-y-3">
+                                <p className="text-xs font-semibold text-gray-700">Highlight {index + 1}</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-700 mb-1">Value</label>
+                                        <input
+                                            type="text"
+                                            value={stat.value}
+                                            onChange={(e) => updateStat(index, 'value', e.target.value)}
+                                            maxLength={50}
+                                            className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-700 mb-1">Label</label>
+                                        <input
+                                            type="text"
+                                            value={stat.label}
+                                            onChange={(e) => updateStat(index, 'label', e.target.value)}
+                                            maxLength={100}
+                                            className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
 

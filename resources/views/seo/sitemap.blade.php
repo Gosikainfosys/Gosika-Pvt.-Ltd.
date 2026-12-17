@@ -2,9 +2,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 @foreach($urls as $url)
     <url>
-        <loc>{{ $url }}</loc>
+        <loc>{{ $url['loc'] }}</loc>
+        @if(!empty($url['lastmod']))
+            <lastmod>{{ $url['lastmod']->toAtomString() }}</lastmod>
+        @endif
         <changefreq>weekly</changefreq>
-        <priority>{{ $url === url('/') ? '1.0' : '0.8' }}</priority>
+        <priority>{{ $url['loc'] === url('/') ? '1.0' : '0.8' }}</priority>
     </url>
 @endforeach
 </urlset>

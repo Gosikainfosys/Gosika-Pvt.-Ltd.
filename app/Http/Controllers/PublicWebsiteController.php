@@ -27,6 +27,9 @@ class PublicWebsiteController extends Controller
     {
         $settings = WebsiteSetting::current();
         $seoPage = WebsiteSeoPage::where('page_key', $pageKey)->first();
+        $canonicalUrl = $overrides['canonical_url']
+            ?? $seoPage?->canonical_url
+            ?? request()->url();
 
         $navItems = WebsiteNavItem::where('location', 'header')
             ->whereNull('parent_id')
@@ -57,11 +60,12 @@ class PublicWebsiteController extends Controller
                 'title' => $seoTitle,
                 'description' => $metaDescription,
                 'keywords' => $overrides['keywords'] ?? $seoPage?->keywords,
-                'canonical_url' => $overrides['canonical_url'] ?? $seoPage?->canonical_url ?? url()->current(),
+                'canonical_url' => $canonicalUrl,
                 'og_title' => $overrides['og_title'] ?? $seoPage?->og_title ?? $seoTitle,
                 'og_description' => $overrides['og_description'] ?? $seoPage?->og_description ?? $metaDescription,
                 'og_image' => $overrides['og_image'] ?? $seoPage?->og_image_url ?? $settings->default_og_image_url ?? $settings->logo_url,
                 'robots_index' => $seoPage ? $seoPage->robots_index : true,
+                'structured_data' => $overrides['structured_data'] ?? $seoPage?->structured_data_json,
             ],
         ];
     }
@@ -154,6 +158,16 @@ class PublicWebsiteController extends Controller
                 'seo_title'       => $service->seo_title ?: ($service->title . ' | Gosika Infosys'),
                 'meta_description'=> $service->seo_description ?: $service->short_description,
                 'og_image'        => $service->image_url,
+                'structured_data' => [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'Service',
+                    '@id' => url('/services/' . $service->slug) . '#service',
+                    'name' => $service->title,
+                    'description' => $service->short_description ?: strip_tags($service->detailed_description ?? ''),
+                    'provider' => ['@id' => 'https://gosikainfosys.com.np/#organization'],
+                    'areaServed' => ['@type' => 'Country', 'name' => 'Nepal'],
+                    'url' => url('/services/' . $service->slug),
+                ],
             ]),
             'service'       => $service,
             'otherServices' => $otherServices,
@@ -265,6 +279,19 @@ class PublicWebsiteController extends Controller
                 'seo_title'       => $post->seo_title ?: ($post->title . ' | Gosika Blog'),
                 'meta_description'=> $post->seo_description ?: $post->excerpt,
                 'og_image'        => $post->og_image_url,
+                'structured_data' => [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'Article',
+                    '@id' => url('/blog/' . $post->slug) . '#article',
+                    'headline' => $post->title,
+                    'description' => $post->excerpt,
+                    'image' => $post->featured_image_url ? [$post->featured_image_url] : [],
+                    'datePublished' => optional($post->published_at)?->toAtomString(),
+                    'dateModified' => optional($post->updated_at)?->toAtomString(),
+                    'author' => $post->author ? ['@type' => 'Person', 'name' => $post->author->name] : null,
+                    'publisher' => ['@id' => 'https://gosikainfosys.com.np/#organization'],
+                    'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url('/blog/' . $post->slug)],
+                ],
             ]),
             'post'         => $post,
             'relatedPosts' => $related,
@@ -429,27 +456,27 @@ class PublicWebsiteController extends Controller
     public function sitemap(): Response
     {
         $urls = [
-            url('/'),
-            url('/about'),
-            url('/services'),
-            url('/solutions'),
-            url('/portfolio'),
-            url('/blog'),
-            url('/careers'),
-            url('/contact'),
+            ['loc' => url('/'), 'lastmod' => null],
+            ['loc' => url('/about'), 'lastmod' => null],
+            ['loc' => url('/services'), 'lastmod' => null],
+            ['loc' => url('/solutions'), 'lastmod' => null],
+            ['loc' => url('/portfolio'), 'lastmod' => null],
+            ['loc' => url('/blog'), 'lastmod' => null],
+            ['loc' => url('/careers'), 'lastmod' => null],
+            ['loc' => url('/contact'), 'lastmod' => null],
         ];
 
         foreach (WebsiteService::published()->get(['slug', 'updated_at']) as $service) {
-            $urls[] = url('/services/' . $service->slug);
+            $urls[] = ['loc' => url('/services/' . $service->slug), 'lastmod' => $service->updated_at];
         }
         foreach (BlogPost::published()->get(['slug', 'updated_at']) as $post) {
-            $urls[] = url('/blog/' . $post->slug);
+            $urls[] = ['loc' => url('/blog/' . $post->slug), 'lastmod' => $post->updated_at];
         }
         foreach (PortfolioProject::published()->get(['slug', 'updated_at']) as $project) {
-            $urls[] = url('/portfolio/' . $project->slug);
+            $urls[] = ['loc' => url('/portfolio/' . $project->slug), 'lastmod' => $project->updated_at];
         }
         foreach (JobPosting::open()->get(['slug', 'updated_at']) as $job) {
-            $urls[] = url('/careers/' . $job->slug);
+            $urls[] = ['loc' => url('/careers/' . $job->slug), 'lastmod' => $job->updated_at];
         }
 
         $xml = view('seo.sitemap', ['urls' => $urls])->render();
@@ -461,7 +488,42 @@ class PublicWebsiteController extends Controller
     {
         $settings = WebsiteSetting::current();
         if ($settings->robots_txt_custom) {
-            return response($settings->robots_txt_custom, 200, ['Content-Type' => 'text/plain']);
+            $content = rtrim($settings->robots_txt_custom) . "\n" . implode("\n", [
+                'Disallow: /dashboard',
+                'Disallow: /login',
+                'Disallow: /forgot-password',
+                'Disallow: /reset-password',
+                'Disallow: /verify-email',
+                'Disallow: /verify-id/',
+                'Disallow: /website-management',
+                'Disallow: /api/',
+                'Disallow: /employees',
+                'Disallow: /departments',
+                'Disallow: /attendance',
+                'Disallow: /leave-management',
+                'Disallow: /holidays',
+                'Disallow: /payroll',
+                'Disallow: /employee-id-cards',
+                'Disallow: /projects',
+                'Disallow: /tasks',
+                'Disallow: /meetings',
+                'Disallow: /calendar',
+                'Disallow: /announcements',
+                'Disallow: /finance',
+                'Disallow: /assets',
+                'Disallow: /inventory',
+                'Disallow: /suppliers',
+                'Disallow: /documents',
+                'Disallow: /employee-documents',
+                'Disallow: /document-templates',
+                'Disallow: /reports',
+                'Disallow: /company-settings',
+                'Disallow: /audit-logs',
+                'Disallow: /profile',
+                'Disallow: /notifications',
+                'Sitemap: ' . url('/sitemap.xml'),
+            ]);
+            return response($content, 200, ['Content-Type' => 'text/plain']);
         }
 
         $content = implode("\n", [
@@ -469,7 +531,36 @@ class PublicWebsiteController extends Controller
             'Allow: /',
             'Disallow: /dashboard',
             'Disallow: /login',
+            'Disallow: /forgot-password',
+            'Disallow: /reset-password',
+            'Disallow: /verify-email',
+            'Disallow: /verify-id/',
             'Disallow: /website-management',
+            'Disallow: /api/',
+            'Disallow: /employees',
+            'Disallow: /departments',
+            'Disallow: /attendance',
+            'Disallow: /leave-management',
+            'Disallow: /holidays',
+            'Disallow: /payroll',
+            'Disallow: /employee-id-cards',
+            'Disallow: /projects',
+            'Disallow: /tasks',
+            'Disallow: /meetings',
+            'Disallow: /calendar',
+            'Disallow: /announcements',
+            'Disallow: /finance',
+            'Disallow: /assets',
+            'Disallow: /inventory',
+            'Disallow: /suppliers',
+            'Disallow: /documents',
+            'Disallow: /employee-documents',
+            'Disallow: /document-templates',
+            'Disallow: /reports',
+            'Disallow: /company-settings',
+            'Disallow: /audit-logs',
+            'Disallow: /profile',
+            'Disallow: /notifications',
             'Sitemap: ' . url('/sitemap.xml'),
         ]);
 

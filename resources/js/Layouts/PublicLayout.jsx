@@ -72,7 +72,49 @@ export default function PublicLayout({ children }) {
                 {seo?.og_title && <meta property="og:title" content={seo.og_title} />}
                 {seo?.og_description && <meta property="og:description" content={seo.og_description} />}
                 {seo?.og_image && <meta property="og:image" content={seo.og_image} />}
-                {seo?.robots_index === false && <meta name="robots" content="noindex, nofollow" />}
+                <meta property="og:type" content={currentPath.startsWith('/blog/') ? 'article' : 'website'} />
+                <meta property="og:url" content={seo?.canonical_url || ''} />
+                <meta property="og:site_name" content="GOSIKA INFOSYS PVT. LTD." />
+                {seo?.og_image && <meta name="twitter:card" content="summary_large_image" />}
+                {seo?.og_title && <meta name="twitter:title" content={seo.og_title} />}
+                {seo?.og_description && <meta name="twitter:description" content={seo.og_description} />}
+                {seo?.og_image && <meta name="twitter:image" content={seo.og_image} />}
+                <meta name="robots" content={seo?.robots_index === false ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+                {seo?.structured_data && (
+                    <script type="application/ld+json">
+                        {JSON.stringify(seo.structured_data)}
+                    </script>
+                )}
+                <script type="application/ld+json">
+                    {JSON.stringify({
+                        '@context': 'https://schema.org',
+                        '@graph': [
+                            {
+                                '@type': 'Organization',
+                                '@id': 'https://gosikainfosys.com.np/#organization',
+                                name: site?.company_name || 'GOSIKA INFOSYS PVT. LTD.',
+                                url: site?.website_url || 'https://gosikainfosys.com.np/',
+                                logo: site?.logo_url ? { '@type': 'ImageObject', url: site.logo_url } : undefined,
+                                description: site?.footer_description || site?.tagline,
+                                telephone: site?.phone || undefined,
+                                email: site?.email || undefined,
+                                address: site?.address ? {
+                                    '@type': 'PostalAddress',
+                                    addressCountry: 'NP',
+                                    streetAddress: site.address,
+                                } : undefined,
+                                sameAs: site?.social_links ? Object.values(site.social_links).filter((value) => value && value !== 'https://facebook.com' && value !== 'https://linkedin.com' && value !== 'https://youtube.com' && value !== 'https://x.com') : undefined,
+                            },
+                            {
+                                '@type': 'WebSite',
+                                '@id': 'https://gosikainfosys.com.np/#website',
+                                url: site?.website_url || 'https://gosikainfosys.com.np/',
+                                name: site?.company_name || 'GOSIKA INFOSYS PVT. LTD.',
+                                publisher: { '@id': 'https://gosikainfosys.com.np/#organization' },
+                            },
+                        ],
+                    })}
+                </script>
             </Head>
 
             {/* Top Navbar */}

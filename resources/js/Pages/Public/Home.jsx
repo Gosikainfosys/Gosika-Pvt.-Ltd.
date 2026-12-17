@@ -54,9 +54,9 @@ export default function Home({ sections = {}, services = [], testimonials = [], 
                             <img
                                 src={heroBgUrl}
                                 alt=""
-                                className="absolute inset-0 w-full h-full object-cover object-right pointer-events-none"
+                                className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-transparent lg:from-white/50 lg:via-transparent lg:to-transparent pointer-events-none" />
+                            <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-white/20 via-transparent to-transparent pointer-events-none" />
                         </>
                     )}
 
