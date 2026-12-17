@@ -60,7 +60,7 @@ const isExternalUrl = (value) => typeof value === 'string' && /^https?:\/\//i.te
 function SectionHeading({ eyebrow, title, description, align = 'left', light = false }) {
     return (
         <div className={`max-w-2xl ${align === 'center' ? 'mx-auto text-center' : ''}`}>
-            <p className={`text-xs font-bold uppercase tracking-[0.18em] ${light ? 'text-[#FF9A63]' : 'text-[#B83D00]'}`}>{eyebrow}</p>
+            <p className={`text-xs font-bold uppercase tracking-[0.18em] ${light ? 'text-[#FF9A63]' : 'text-[#D94B00]'}`}>{eyebrow}</p>
             <h2 className={`mt-3 text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight ${light ? 'text-white' : 'text-[#0F2347]'}`}>{title}</h2>
             {description && <p className={`mt-4 text-sm sm:text-base leading-relaxed ${light ? 'text-slate-300' : 'text-slate-600'}`}>{description}</p>}
         </div>
@@ -174,7 +174,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                 <a
                                     href="#project-inquiry"
-                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#B83D00] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#8C2E00] focus:outline-none focus:ring-2 focus:ring-[#B83D00] focus:ring-offset-2"
+                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#E94E00] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C94100] focus:outline-none focus:ring-2 focus:ring-[#E94E00] focus:ring-offset-2"
                                 >
                                     Request a Free Consultation <ArrowRight className="h-4 w-4" />
                                 </a>
@@ -186,7 +186,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                 </Link>
                             </div>
                             {site?.phone && (
-                                <a href={`tel:${site.phone}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#0F2347] hover:text-[#B83D00]">
+                                <a href={`tel:${site.phone}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#0F2347] hover:text-[#D94B00]">
                                     <Phone className="h-4 w-4 text-[#D94B00]" /> Talk to our team: {site.phone}
                                 </a>
                             )}
@@ -251,7 +251,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                     <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{service.short_description}</p>
                                     <Link
                                         href={`/services/${service.slug}`}
-                                        className="mt-5 inline-flex min-h-10 items-center gap-2 self-start text-sm font-bold text-[#B83D00] hover:text-[#0F2347] focus:outline-none focus:ring-2 focus:ring-[#B83D00] focus:ring-offset-2"
+                                        className="mt-5 inline-flex min-h-10 items-center gap-2 self-start text-sm font-bold text-[#C94100] hover:text-[#0F2347] focus:outline-none focus:ring-2 focus:ring-[#D94B00] focus:ring-offset-2"
                                     >
                                         Learn more about {service.title} <ArrowRight className="h-4 w-4" />
                                     </Link>
@@ -398,7 +398,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                     <ol className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         {workSteps.map(([number, title, description]) => (
                             <li key={number} className="rounded-xl border border-slate-200 bg-white p-5">
-                                <span className="text-sm font-black tracking-widest text-[#B83D00]">{number}</span>
+                                <span className="text-sm font-black tracking-widest text-[#D94B00]">{number}</span>
                                 <h3 className="mt-3 text-base font-extrabold leading-snug text-[#0F2347]">{title}</h3>
                                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
                             </li>
@@ -482,7 +482,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
             <section className="border-y border-slate-200 bg-[#F5F7FA] py-10">
                 <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
                     <div className="max-w-xl">
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B83D00]">GOSIKA updates</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#D94B00]">GOSIKA updates</p>
                         <h2 className="mt-2 text-xl font-black text-[#0F2347]">Get occasional technology insights</h2>
                         <p className="mt-1 text-sm text-slate-600">Subscribe for new articles and company updates.</p>
                     </div>
@@ -612,7 +612,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                             <button
                                 type="submit"
                                 disabled={serviceForm.processing}
-                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#B83D00] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#8C2E00] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#E94E00] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#C94100] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                             >
                                 <Send className="h-4 w-4" />
                                 {serviceForm.processing ? 'Sending inquiry…' : 'Request a free consultation'}

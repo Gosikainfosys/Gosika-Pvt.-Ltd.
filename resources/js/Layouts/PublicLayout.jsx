@@ -169,8 +169,8 @@ export default function PublicLayout({ children }) {
                                     target={item.open_in_new_tab ? '_blank' : undefined}
                                     className={`text-sm font-semibold transition relative py-1 ${
                                         isActive
-                                            ? 'text-[#B83D00] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#B83D00] after:rounded-full'
-                                            : 'text-[#0F2347] hover:text-[#B83D00]'
+                                            ? 'text-[#FF5500] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF5500] after:rounded-full'
+                                            : 'text-[#0F2347] hover:text-[#FF5500]'
                                     }`}
                                 >
                                     {item.label}
@@ -184,7 +184,7 @@ export default function PublicLayout({ children }) {
                         {site?.phone && (
                             <a
                                 href={`tel:${site.phone}`}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B83D00] text-white text-xs font-bold shadow-sm hover:bg-[#8C2E00] hover:shadow-md transition"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#FF9500] text-white text-xs font-bold shadow-sm hover:shadow-md transition"
                             >
                                 <Phone className="h-3.5 w-3.5" />
                                 <span>{site.phone}</span>
@@ -220,7 +220,7 @@ export default function PublicLayout({ children }) {
                                 onClick={() => setMobileMenuOpen(false)}
                                 className={`block px-3 py-2 rounded-lg text-sm font-semibold ${
                                     (item.url === '/' ? currentPath === '/' : currentPath.startsWith(item.url))
-                                        ? 'bg-[#FFF0E8] text-[#B83D00]'
+                                        ? 'bg-[#FFF0E8] text-[#FF5500]'
                                         : 'text-[#0F2347] hover:bg-slate-50'
                                 }`}
                             >
@@ -231,7 +231,7 @@ export default function PublicLayout({ children }) {
                             {site?.phone && (
                                 <a
                                     href={`tel:${site.phone}`}
-                                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#B83D00] text-white text-xs font-bold"
+                                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#FF9500] text-white text-xs font-bold"
                                 >
                                     <Phone className="h-3.5 w-3.5" />
                                     <span>{site.phone}</span>
@@ -301,22 +301,22 @@ export default function PublicLayout({ children }) {
                             </p>
                             <div className="flex items-center gap-2.5">
                                 {social.facebook && (
-                                    <a href={social.facebook} target="_blank" rel="noreferrer" aria-label="GOSIKA on Facebook (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
+                                    <a href={social.facebook} target="_blank" rel="noreferrer" aria-label="GOSIKA on Facebook (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
                                         <Facebook className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.linkedin && (
-                                    <a href={social.linkedin} target="_blank" rel="noreferrer" aria-label="GOSIKA on LinkedIn (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
+                                    <a href={social.linkedin} target="_blank" rel="noreferrer" aria-label="GOSIKA on LinkedIn (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
                                         <Linkedin className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.youtube && (
-                                    <a href={social.youtube} target="_blank" rel="noreferrer" aria-label="GOSIKA on YouTube (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
+                                    <a href={social.youtube} target="_blank" rel="noreferrer" aria-label="GOSIKA on YouTube (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
                                         <Youtube className="h-4 w-4" />
                                     </a>
                                 )}
                                 {social.twitter && (
-                                    <a href={social.twitter} target="_blank" rel="noreferrer" aria-label="GOSIKA on X (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#B83D00] text-white flex items-center justify-center transition">
+                                    <a href={social.twitter} target="_blank" rel="noreferrer" aria-label="GOSIKA on X (opens in a new tab)" className="h-8 w-8 rounded-full bg-white/10 hover:bg-[#FF5500] text-white flex items-center justify-center transition">
                                         <Twitter className="h-4 w-4" />
                                     </a>
                                 )}
@@ -391,7 +391,7 @@ export default function PublicLayout({ children }) {
                 type="button"
                 onClick={() => setQuickEnquiryOpen(true)}
                 aria-label="Open quick enquiry form"
-                className={`fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-[#B83D00] text-white text-xs font-bold shadow-lg hover:bg-[#8C2E00] hover:shadow-xl transition ${projectInquiryVisible ? 'hidden' : 'inline-flex'}`}
+                className={`fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-xs font-bold shadow-lg hover:shadow-xl transition ${projectInquiryVisible ? 'hidden' : 'inline-flex'}`}
             >
                 <MessageSquarePlus className="h-4 w-4" />
                 <span className="hidden sm:inline">Quick Enquiry</span>
@@ -465,7 +465,7 @@ export default function PublicLayout({ children }) {
                             <button
                                 type="submit"
                                 disabled={quickForm.processing}
-                                className="w-full py-2.5 rounded-xl bg-[#B83D00] text-white text-sm font-bold shadow-sm hover:bg-[#8C2E00] hover:shadow-md transition disabled:opacity-60"
+                                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF5500] to-[#FF8A00] text-white text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-60"
                             >
                                 {quickForm.processing ? 'Sending...' : 'Send Quick Enquiry'}
                             </button>
