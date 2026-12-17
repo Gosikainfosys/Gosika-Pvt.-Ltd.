@@ -70,6 +70,8 @@ function SectionHeading({ eyebrow, title, description, align = 'left', light = f
 export default function Home({ sections = {}, services = [], featuredProjects = [], testimonials = [], blogs = [] }) {
     const { site, flash } = usePage().props;
     const hero = sections.hero;
+    const heroBgUrl = hero?.background_image_url || site?.hero_background_url || null;
+    const heroMascotUrl = hero?.mascot_image_url || site?.hero_mascot_url || null;
     const servicesHeader = sections.services_header;
     const blogsHeader = sections.blogs_header;
     const [lang, setLang] = useState('ne');
@@ -122,8 +124,18 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
     return (
         <PublicLayout>
             {(!hero || hero.is_visible) && (
-                <section className="overflow-hidden bg-[#F5F7FA]">
-                    <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
+                <section className="relative overflow-hidden bg-[#F5F7FA]">
+                    {heroBgUrl && (
+                        <>
+                            <img
+                                src={heroBgUrl}
+                                alt=""
+                                className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-right lg:block"
+                            />
+                            <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#F5F7FA] via-[#F5F7FA]/90 to-transparent lg:block" />
+                        </>
+                    )}
+                    <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
                         <div className="relative z-10 lg:col-span-7">
                             <div className="mb-6 flex flex-wrap items-center gap-3">
                                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F2347]">
@@ -149,7 +161,6 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                     </button>
                                 </div>
                             </div>
-
                             <h1 className="max-w-3xl text-3xl font-black leading-[1.14] tracking-tight text-[#0F2347] sm:text-4xl lg:text-5xl xl:text-[3.5rem]">
                                 {lang === 'ne' && hero?.title_ne
                                     ? hero.title_ne
@@ -160,7 +171,6 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                     ? (hero?.description || 'GOSIKA INFOSYS PVT. LTD. ले व्यवसायका आवश्यकता अनुसार सफ्टवेयर, वेब तथा मोबाइल एप र व्यवस्थापन समाधान विकास गर्छ।')
                                     : (hero?.subtitle || hero?.description || 'GOSIKA INFOSYS PVT. LTD. builds custom software, web and mobile applications, and business systems around the way your team works.')}
                             </p>
-
                             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                 <a
                                     href="#project-inquiry"
@@ -181,17 +191,18 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                 </a>
                             )}
                         </div>
-
-                        <div className="relative flex min-h-64 items-center justify-center lg:col-span-5 lg:min-h-[25rem]">
-                            <div className="absolute right-4 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#E7EDF5] sm:h-80 sm:w-80" />
-                            <div className="absolute right-0 top-1/2 h-52 w-52 -translate-y-1/2 rounded-full border border-[#D6DFEA] sm:h-64 sm:w-64" />
-                            <img
-                                src={hero?.mascot_image_url || site?.hero_mascot_url || '/images/gosika-mascot.svg'}
-                                alt="GOSIKA Infosys digital solutions"
-                                fetchPriority="high"
-                                className="relative z-10 max-h-72 w-auto max-w-full object-contain sm:max-h-80 lg:max-h-[22rem]"
-                            />
-                        </div>
+                        {(heroMascotUrl || !heroBgUrl) && (
+                            <div className="relative flex min-h-64 items-center justify-center lg:col-span-5 lg:min-h-[25rem]">
+                                <div className="absolute right-4 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#E7EDF5] sm:h-80 sm:w-80" />
+                                <div className="absolute right-0 top-1/2 h-52 w-52 -translate-y-1/2 rounded-full border border-[#D6DFEA] sm:h-64 sm:w-64" />
+                                <img
+                                    src={heroMascotUrl || '/images/gosika-mascot.svg'}
+                                    alt="GOSIKA Infosys digital solutions"
+                                    fetchPriority="high"
+                                    className="relative z-10 max-h-72 w-auto max-w-full object-contain sm:max-h-80 lg:max-h-[22rem]"
+                                />
+                            </div>
+                        )}
                     </div>
                 </section>
             )}
