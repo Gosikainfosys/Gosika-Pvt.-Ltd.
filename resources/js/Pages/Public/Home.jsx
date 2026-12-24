@@ -199,7 +199,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                     src={heroMascotUrl || '/images/gosika-mascot.svg'}
                                     alt="GOSIKA Infosys digital solutions"
                                     fetchPriority="high"
-                                    className="relative z-10 max-h-72 w-auto max-w-full object-contain sm:max-h-80 lg:max-h-[22rem]"
+                                    className="relative z-10 max-h-72 w-auto max-w-full object-contain sm:max-h-80 lg:max-h-96 lg:-translate-x-4 lg:translate-y-2"
                                 />
                             </div>
                         )}
