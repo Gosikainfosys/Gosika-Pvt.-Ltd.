@@ -132,7 +132,7 @@ export default function Home({ sections = {}, services = [], featuredProjects = 
                                 alt=""
                                 className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-right lg:block"
                             />
-                            <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#F5F7FA] via-[#F5F7FA]/90 to-transparent lg:block" />
+                            <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[56%] bg-gradient-to-r from-[#F5F7FA] via-[#F5F7FA]/80 to-transparent lg:block" />
                         </>
                     )}
                     <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-20">
