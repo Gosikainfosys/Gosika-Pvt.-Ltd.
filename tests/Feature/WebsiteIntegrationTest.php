@@ -68,6 +68,46 @@ class WebsiteIntegrationTest extends TestCase
             ->assertSee('Updated Hero Title For Gosika');
     }
 
+    public function test_admin_can_remove_hero_background_and_mascot_images(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $hero = WebsiteSection::where('section_key', 'hero')->firstOrFail();
+        $backgroundPath = 'website/sections/hero-background.jpg';
+        $mascotPath = 'website/sections/hero-mascot.png';
+        Storage::disk('public')->put($backgroundPath, 'background');
+        Storage::disk('public')->put($mascotPath, 'mascot');
+
+        $hero->update([
+            'background_image' => $backgroundPath,
+            'mascot_image' => $mascotPath,
+        ]);
+        \App\Models\WebsiteSetting::current()->update([
+            'hero_background_path' => $backgroundPath,
+            'hero_mascot_path' => $mascotPath,
+        ]);
+
+        $this->actingAs($admin)
+            ->post("/website-management/sections/{$hero->id}", [
+                'remove_background_image' => true,
+                'remove_mascot_image' => true,
+                'is_visible' => true,
+                'display_order' => $hero->display_order,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $hero->refresh();
+        $settings = \App\Models\WebsiteSetting::current();
+
+        $this->assertNull($hero->background_image);
+        $this->assertNull($hero->mascot_image);
+        $this->assertNull($settings->hero_background_path);
+        $this->assertNull($settings->hero_mascot_path);
+        Storage::disk('public')->assertMissing($backgroundPath);
+        Storage::disk('public')->assertMissing($mascotPath);
+    }
+
     public function test_admin_can_edit_about_highlights_and_public_page_reflects_them(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -1,7 +1,74 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Save, Eye, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { Save, Eye, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
+
+function ImageUploadField({ label, imageUrl, file, isRemoved, objectFit, error, onUpload, onRemove }) {
+    const [filePreview, setFilePreview] = useState(null);
+
+    useEffect(() => {
+        if (!file) {
+            setFilePreview(null);
+            return undefined;
+        }
+
+        const previewUrl = URL.createObjectURL(file);
+        setFilePreview(previewUrl);
+
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [file]);
+
+    const previewUrl = filePreview || (isRemoved ? null : imageUrl);
+
+    return (
+        <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
+            <label className="block text-xs font-semibold text-gray-700">{label}</label>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white sm:w-48">
+                    {previewUrl ? (
+                        <img
+                            src={previewUrl}
+                            alt={label}
+                            className={`h-full w-full ${objectFit === 'cover' ? 'object-cover' : 'object-contain p-2'}`}
+                        />
+                    ) : (
+                        <span className="px-3 text-center text-xs text-gray-400">
+                            {isRemoved ? 'Image will be removed when saved' : 'No image selected'}
+                        </span>
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                        <Upload className="h-3.5 w-3.5 text-[#FF5500]" />
+                        {previewUrl ? 'Replace image' : 'Upload image'}
+                        <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={(event) => {
+                                const fileToUpload = event.target.files?.[0];
+                                event.target.value = '';
+                                if (fileToUpload) onUpload(fileToUpload);
+                            }}
+                        />
+                    </label>
+                    {previewUrl && (
+                        <button
+                            type="button"
+                            onClick={onRemove}
+                            aria-label={`Delete ${label.toLowerCase()}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                        </button>
+                    )}
+                </div>
+            </div>
+            {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        </div>
+    );
+}
 
 function SectionEditor({ section, titleLabel, children }) {
     const form = useForm({
@@ -19,6 +86,8 @@ function SectionEditor({ section, titleLabel, children }) {
         content_json: section?.content_json ?? {},
         background_image_file: null,
         mascot_image_file: null,
+        remove_background_image: false,
+        remove_mascot_image: false,
     });
 
     const submit = (e) => {
@@ -186,21 +255,43 @@ export default function Homepage({ sections = {} }) {
                                             <input type="text" value={form.data.secondary_cta_url} onChange={(e) => form.setData('secondary_cta_url', e.target.value)} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg" />
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-xs font-semibold text-gray-700 mb-1">Hero Background Image</label>
-                                            <input type="file" accept="image/*" onChange={(e) => form.setData('background_image_file', e.target.files[0])} className="text-xs" />
-                                            {currentSection.background_image_url && (
-                                                <img src={currentSection.background_image_url} alt="Background" className="mt-2 h-20 rounded-lg object-cover border" />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-semibold text-gray-700 mb-1">Mascot / Character Image</label>
-                                            <input type="file" accept="image/*" onChange={(e) => form.setData('mascot_image_file', e.target.files[0])} className="text-xs" />
-                                            {currentSection.mascot_image_url && (
-                                                <img src={currentSection.mascot_image_url} alt="Mascot" className="mt-2 h-20 rounded-lg object-contain border p-1" />
-                                            )}
-                                        </div>
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <ImageUploadField
+                                            label="Hero Background Image"
+                                            imageUrl={currentSection.background_image_url}
+                                            file={form.data.background_image_file}
+                                            isRemoved={form.data.remove_background_image}
+                                            objectFit="cover"
+                                            error={form.errors.background_image_file}
+                                            onUpload={(file) => form.setData((previous) => ({
+                                                ...previous,
+                                                background_image_file: file,
+                                                remove_background_image: false,
+                                            }))}
+                                            onRemove={() => form.setData((previous) => ({
+                                                ...previous,
+                                                background_image_file: null,
+                                                remove_background_image: true,
+                                            }))}
+                                        />
+                                        <ImageUploadField
+                                            label="Mascot / Character Image"
+                                            imageUrl={currentSection.mascot_image_url}
+                                            file={form.data.mascot_image_file}
+                                            isRemoved={form.data.remove_mascot_image}
+                                            objectFit="contain"
+                                            error={form.errors.mascot_image_file}
+                                            onUpload={(file) => form.setData((previous) => ({
+                                                ...previous,
+                                                mascot_image_file: file,
+                                                remove_mascot_image: false,
+                                            }))}
+                                            onRemove={() => form.setData((previous) => ({
+                                                ...previous,
+                                                mascot_image_file: null,
+                                                remove_mascot_image: true,
+                                            }))}
+                                        />
                                     </div>
                                 </>
                             )}
