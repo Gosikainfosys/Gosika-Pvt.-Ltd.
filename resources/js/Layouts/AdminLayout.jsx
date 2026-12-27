@@ -248,9 +248,8 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
 
             {/* Sidebar */}
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-[#E5E7EB] transition-all duration-300 ease-in-out ${
-                    mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-                } lg:translate-x-0 ${sidebarCollapsed ? 'w-20' : 'w-64'}`}
+                className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-[#E5E7EB] transition-all duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                    } lg:translate-x-0 ${sidebarCollapsed ? 'w-20' : 'w-64'}`}
             >
                 {/* Brand Logo Header */}
                 <div className="h-16 flex items-center justify-between px-4 border-b border-[#E5E7EB] bg-white">
@@ -325,11 +324,10 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                                             key={idx}
                                             href={item.href}
                                             title={sidebarCollapsed ? item.name : undefined}
-                                            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                                                isActive
+                                            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${isActive
                                                     ? 'bg-[#FFF0E8] text-[#FF5500]'
                                                     : 'text-gray-600 hover:bg-gray-50 hover:text-[#202124]'
-                                            } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                                                } ${sidebarCollapsed ? 'justify-center' : ''}`}
                                         >
                                             <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FF5500]' : 'text-gray-400'}`} />
                                             {!sidebarCollapsed && <span className="truncate">{item.name}</span>}
