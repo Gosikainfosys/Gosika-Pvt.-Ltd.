@@ -24,6 +24,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\VerifyIdController;
 use App\Http\Controllers\WebsiteManagement\WebsiteBlogController;
 use App\Http\Controllers\WebsiteManagement\WebsiteCareerController;
@@ -95,6 +96,9 @@ Route::get('/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])
     ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
 Route::get('/verify-id/{token}', [VerifyIdController::class, 'verify'])->name('verify.id');
+Route::get('/verify-certificate/{verificationCode}', [TrainingController::class, 'verifyCertificate'])
+    ->middleware('throttle:30,1')
+    ->name('certificate.verify');
 
 // Protected Administrator Routes
 Route::middleware('auth')->group(function () {
@@ -367,5 +371,77 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings', [WebsiteSettingController::class, 'settings'])->name('settings');
             Route::post('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
         });
+    });
+
+    // Training Institute Module
+    Route::prefix('training')->name('training.')->middleware('permission:training.view')->group(function () {
+        Route::get('/dashboard', [TrainingController::class, 'dashboard'])->name('dashboard');
+
+        Route::middleware('permission:training.courses.manage')->group(function () {
+            Route::get('/courses', [TrainingController::class, 'courses'])->name('courses');
+            Route::post('/courses', [TrainingController::class, 'storeCourse'])->name('courses.store');
+            Route::put('/courses/{course}', [TrainingController::class, 'updateCourse'])->name('courses.update');
+            Route::post('/courses/{course}/duplicate', [TrainingController::class, 'duplicateCourse'])->name('courses.duplicate');
+            Route::post('/courses/{course}/archive', [TrainingController::class, 'archiveCourse'])->name('courses.archive');
+            Route::match(['get', 'post'], '/categories', [TrainingController::class, 'categories'])->name('categories');
+        });
+
+        Route::middleware('permission:training.students.manage')->group(function () {
+            Route::get('/students', [TrainingController::class, 'students'])->name('students');
+            Route::post('/students', [TrainingController::class, 'storeStudent'])->name('students.store');
+        });
+
+        Route::middleware('permission:training.admissions.manage')->group(function () {
+            Route::get('/inquiries', [TrainingController::class, 'inquiries'])->name('inquiries');
+            Route::post('/inquiries', [TrainingController::class, 'storeInquiry'])->name('inquiries.store');
+            Route::get('/admissions', [TrainingController::class, 'admissions'])->name('admissions');
+            Route::post('/admissions', [TrainingController::class, 'storeAdmission'])->name('admissions.store');
+        });
+
+        Route::middleware('permission:training.batches.manage')->group(function () {
+            Route::get('/batches', [TrainingController::class, 'batches'])->name('batches');
+            Route::post('/batches', [TrainingController::class, 'storeBatch'])->name('batches.store');
+        });
+
+        Route::middleware('permission:training.attendance.manage')->group(function () {
+            Route::get('/attendance', [TrainingController::class, 'attendance'])->name('attendance');
+            Route::post('/sessions', [TrainingController::class, 'storeSession'])->name('sessions.store');
+            Route::post('/sessions/{session}/attendance', [TrainingController::class, 'markAttendance'])->name('sessions.attendance');
+        });
+
+        Route::middleware('permission:training.fees.manage')->group(function () {
+            Route::get('/fees', [TrainingController::class, 'fees'])->name('fees');
+            Route::post('/enrollments/{enrollment}/payments', [TrainingController::class, 'recordPayment'])->name('payments.store');
+        });
+
+        Route::middleware('permission:training.exams.manage')->group(function () {
+            Route::get('/examinations', [TrainingController::class, 'examinations'])->name('examinations');
+            Route::post('/examinations', [TrainingController::class, 'storeExamination'])->name('examinations.store');
+            Route::post('/examinations/{examination}/results', [TrainingController::class, 'storeResult'])->name('examinations.results.store');
+            Route::post('/examinations/{examination}/publish', [TrainingController::class, 'publishResults'])->name('examinations.publish');
+        });
+
+        Route::middleware('permission:training.certificates.manage')->group(function () {
+            Route::get('/certificates', [TrainingController::class, 'certificates'])->name('certificates');
+            Route::post('/certificates', [TrainingController::class, 'issueCertificate'])->name('certificates.issue');
+            Route::post('/certificates/{certificate}/revoke', [TrainingController::class, 'revokeCertificate'])->name('certificates.revoke');
+        });
+
+        Route::middleware('permission:training.settings.manage')->group(function () {
+            Route::match(['get', 'post', 'put'], '/settings', [TrainingController::class, 'settings'])->name('settings');
+        });
+
+        Route::get('/syllabus', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.courses.manage')->name('syllabus');
+        Route::get('/instructors', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.batches.manage')->name('instructors');
+        Route::get('/schedules', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.attendance.manage')->name('schedules');
+        Route::get('/lessons', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.batches.manage')->name('lessons');
+        Route::get('/documents', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.students.manage')->name('documents');
+        Route::get('/reports', [TrainingController::class, 'placeholder'])
+            ->middleware('permission:training.reports.view')->name('reports');
     });
 });

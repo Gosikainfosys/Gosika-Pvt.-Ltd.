@@ -28,6 +28,20 @@ class User extends Authenticatable implements MustVerifyEmailContract
         'website.settings.manage' => 'Website Settings Manage',
     ];
 
+    public const TRAINING_PERMISSIONS = [
+        'training.view' => 'Training View',
+        'training.courses.manage' => 'Courses Manage',
+        'training.students.manage' => 'Students Manage',
+        'training.admissions.manage' => 'Admissions Manage',
+        'training.batches.manage' => 'Batches Manage',
+        'training.attendance.manage' => 'Attendance Manage',
+        'training.fees.manage' => 'Fees Manage',
+        'training.exams.manage' => 'Examinations Manage',
+        'training.certificates.manage' => 'Certificates Manage',
+        'training.reports.view' => 'Training Reports View',
+        'training.settings.manage' => 'Training Settings Manage',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *

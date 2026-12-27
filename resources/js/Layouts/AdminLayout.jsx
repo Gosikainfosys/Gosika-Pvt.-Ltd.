@@ -53,7 +53,15 @@ import {
     SearchCheck,
     Image as ImageIcon,
     Navigation,
-    ExternalLink
+    ExternalLink,
+    GraduationCap,
+    BookOpen,
+    School,
+    ClipboardCheck,
+    ReceiptText,
+    Award,
+    CalendarClock,
+    UsersRound,
 } from 'lucide-react';
 
 let savedSidebarScrollTop = 0;
@@ -154,6 +162,29 @@ export default function AdminLayout({ children, title = 'Dashboard' }) {
                 { name: 'Media Library', href: '/website-management/media', icon: ImageIcon, perm: 'website.content.manage' },
                 { name: 'Navigation Management', href: '/website-management/navigation', icon: Navigation, perm: 'website.content.manage' },
                 { name: 'Website Settings', href: '/website-management/settings', icon: Settings, perm: 'website.settings.manage' },
+            ].filter((item) => !item.perm || auth?.user?.role === 'admin' || (auth?.user?.permissions || []).includes(item.perm)),
+        },
+        {
+            title: 'TRAINING INSTITUTE',
+            items: [
+                { name: 'Training Dashboard', href: '/training/dashboard', icon: GraduationCap, perm: 'training.view' },
+                { name: 'Course Management', href: '/training/courses', icon: BookOpen, perm: 'training.courses.manage' },
+                { name: 'Course Categories', href: '/training/categories', icon: FolderTree, perm: 'training.courses.manage' },
+                { name: 'Syllabus & Curriculum', href: '/training/syllabus', icon: FileText, perm: 'training.courses.manage' },
+                { name: 'Student Management', href: '/training/students', icon: UsersRound, perm: 'training.students.manage' },
+                { name: 'Student Inquiries', href: '/training/inquiries', icon: Inbox, perm: 'training.admissions.manage' },
+                { name: 'Admissions & Enrollment', href: '/training/admissions', icon: ClipboardCheck, perm: 'training.admissions.manage' },
+                { name: 'Batch Management', href: '/training/batches', icon: School, perm: 'training.batches.manage' },
+                { name: 'Class Scheduling', href: '/training/schedules', icon: CalendarClock, perm: 'training.attendance.manage' },
+                { name: 'Instructor Management', href: '/training/instructors', icon: Users, perm: 'training.batches.manage' },
+                { name: 'Attendance Management', href: '/training/attendance', icon: CalendarCheck, perm: 'training.attendance.manage' },
+                { name: 'Lessons & Assignments', href: '/training/lessons', icon: BookOpen, perm: 'training.batches.manage' },
+                { name: 'Fee Management', href: '/training/fees', icon: ReceiptText, perm: 'training.fees.manage' },
+                { name: 'Examination Management', href: '/training/examinations', icon: FileText, perm: 'training.exams.manage' },
+                { name: 'Certificates', href: '/training/certificates', icon: Award, perm: 'training.certificates.manage' },
+                { name: 'Student Documents', href: '/training/documents', icon: FolderLock, perm: 'training.students.manage' },
+                { name: 'Reports & Analytics', href: '/training/reports', icon: BarChart3, perm: 'training.reports.view' },
+                { name: 'Training Settings', href: '/training/settings', icon: Settings, perm: 'training.settings.manage' },
             ].filter((item) => !item.perm || auth?.user?.role === 'admin' || (auth?.user?.permissions || []).includes(item.perm)),
         },
         {

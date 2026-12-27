@@ -53,7 +53,7 @@ class HandleInertiaRequests extends Middleware
                     'email_verified_at' => $user->email_verified_at,
                     'role' => $user->role,
                     'permissions' => $user->role === 'admin'
-                        ? array_keys(\App\Models\User::WEBSITE_PERMISSIONS)
+                        ? array_merge(array_keys(\App\Models\User::WEBSITE_PERMISSIONS), array_keys(\App\Models\User::TRAINING_PERMISSIONS))
                         : ($user->permissions ?? []),
                     'avatar' => $user->avatar,
                     'avatar_url' => $user->avatar_url,
