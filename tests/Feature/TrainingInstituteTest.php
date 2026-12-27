@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Batch;
+use App\Models\BatchStudent;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\StudentPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -27,6 +30,232 @@ class TrainingInstituteTest extends TestCase
                 ->has('students')
                 ->has('courses')
                 ->has('batches'));
+    }
+
+    public function test_course_duration_can_be_updated_to_a_fractional_period(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $course = Course::create([
+            'course_code' => 'FRACTIONAL-101',
+            'name' => 'Fractional Course',
+            'duration' => 1,
+            'duration_unit' => 'months',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->put("/training/courses/{$course->id}", [
+            'course_code' => $course->course_code,
+            'name' => $course->name,
+            'level' => 'beginner',
+            'duration' => 1.5,
+            'duration_unit' => 'months',
+            'total_classes' => 0,
+            'class_duration_minutes' => 60,
+            'total_training_hours' => 0,
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'assessment_configuration' => [],
+            'certificate_eligibility_rules' => [],
+            'status' => 'active',
+        ])->assertRedirect();
+
+        $this->assertSame('1.50', $course->fresh()->duration);
+    }
+
+    public function test_public_training_page_lists_active_courses(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('training/courses/public.jpg', 'course cover image');
+        Course::create([
+            'course_code' => 'PUBLIC-101',
+            'name' => 'Public Course',
+            'cover_image' => 'training/courses/public.jpg',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        Course::create([
+            'course_code' => 'PRIVATE-101',
+            'name' => 'Inactive Course',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'inactive',
+        ]);
+
+        $this->get('/training')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Public/Training')
+                ->has('courses', 1)
+                ->where('courses.0.name', 'Public Course')
+                ->where('courses.0.cover_image_url', Storage::disk('public')->url('training/courses/public.jpg'))
+                ->has('batches'));
+    }
+
+    public function test_public_enrollment_creates_student_admission_and_fee_account(): void
+    {
+        $course = Course::create([
+            'course_code' => 'ENROLL-101',
+            'name' => 'Public Enrollment Course',
+            'duration' => 1.5,
+            'duration_unit' => 'months',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        $batch = Batch::create([
+            'batch_code' => 'ENROLL-BATCH-01',
+            'course_id' => $course->id,
+            'name' => 'Morning Batch',
+            'start_date' => now()->addWeek()->toDateString(),
+            'capacity' => 5,
+            'status' => 'planned',
+        ]);
+
+        $this->from('/training')->post("/training/{$course->id}/enroll", [
+            'full_name' => 'Public Student',
+            'mobile' => '9800012345',
+            'email' => 'public.student@example.com',
+            'batch_id' => $batch->id,
+        ])->assertRedirect('/training')->assertSessionHas('success');
+
+        $student = Student::where('mobile', '9800012345')->firstOrFail();
+        $enrollment = Enrollment::where('student_id', $student->id)->firstOrFail();
+        $this->assertSame('1.50', $enrollment->duration_snapshot);
+        $this->assertDatabaseHas('enrollments', [
+            'id' => $enrollment->id,
+            'course_id' => $course->id,
+            'batch_id' => $batch->id,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('enrollment_fee_accounts', [
+            'enrollment_id' => $enrollment->id,
+            'net_payable' => 4000,
+            'remaining_balance' => 4000,
+        ]);
+        $this->assertDatabaseHas('batch_students', [
+            'batch_id' => $batch->id,
+            'student_id' => $student->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_public_enrollment_rejects_an_existing_student_contact(): void
+    {
+        $course = Course::create([
+            'course_code' => 'DUPLICATE-101',
+            'name' => 'Duplicate Check Course',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        Student::create([
+            'student_id' => 'GOS-STU-2026-00003',
+            'full_name' => 'Existing Student',
+            'mobile' => '9800098765',
+            'registration_date' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $this->from('/training')->post("/training/{$course->id}/enroll", [
+            'full_name' => 'Duplicate Student',
+            'mobile' => '9800098765',
+        ])->assertRedirect('/training')->assertSessionHasErrors('mobile');
+
+        $this->assertSame(1, Student::where('mobile', '9800098765')->count());
+        $this->assertSame(0, Enrollment::where('course_id', $course->id)->count());
+    }
+
+    public function test_archived_course_without_history_can_be_permanently_deleted(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('training/courses/shared.jpg', 'cover image');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $course = Course::create([
+            'course_code' => 'DELETE-101',
+            'name' => 'Course to Delete',
+            'cover_image' => 'training/courses/shared.jpg',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        Course::create([
+            'course_code' => 'KEEP-IMAGE-101',
+            'name' => 'Course Sharing Cover',
+            'cover_image' => 'training/courses/shared.jpg',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->post("/training/courses/{$course->id}/archive")->assertRedirect();
+        $this->delete("/training/courses/{$course->id}")->assertRedirect()->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+        Storage::disk('public')->assertExists('training/courses/shared.jpg');
+    }
+
+    public function test_course_with_enrollment_history_cannot_be_permanently_deleted(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $course = Course::create([
+            'course_code' => 'KEEP-101',
+            'name' => 'Course with History',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        $student = Student::create([
+            'student_id' => 'GOS-STU-2026-00004',
+            'full_name' => 'History Student',
+            'mobile' => '9800000004',
+            'registration_date' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+        Enrollment::create([
+            'admission_number' => 'GOS-ADM-2026-00004',
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now()->toDateString(),
+            'course_fee_snapshot' => 3500,
+            'admission_fee_snapshot' => 500,
+            'duration_snapshot' => 1,
+            'duration_unit_snapshot' => 'months',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->post("/training/courses/{$course->id}/archive")->assertRedirect();
+        $this->delete("/training/courses/{$course->id}")->assertRedirect()->assertSessionHasErrors('course');
+
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
+    }
+
+    public function test_course_with_a_soft_deleted_batch_cannot_be_permanently_deleted(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $course = Course::create([
+            'course_code' => 'BATCH-HISTORY-101',
+            'name' => 'Course with Batch History',
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'status' => 'active',
+        ]);
+        $batch = Batch::create([
+            'batch_code' => 'BATCH-HISTORY-01',
+            'course_id' => $course->id,
+            'name' => 'Deleted Batch',
+            'start_date' => now()->toDateString(),
+            'capacity' => 5,
+            'status' => 'closed',
+        ]);
+        $batch->delete();
+
+        $this->actingAs($admin)->post("/training/courses/{$course->id}/archive")->assertRedirect();
+        $this->delete("/training/courses/{$course->id}")->assertRedirect()->assertSessionHasErrors('course');
+
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
     }
 
     public function test_admin_can_create_course_and_admission_preserves_fee_snapshot(): void

@@ -59,6 +59,10 @@ Route::middleware('public.maintenance')->group(function () {
         ->middleware('throttle:6,1')
         ->name('public.careers.apply');
     Route::get('/contact', [PublicWebsiteController::class, 'contact'])->name('public.contact');
+    Route::get('/training', [PublicWebsiteController::class, 'training'])->name('public.training');
+    Route::post('/training/{course}/enroll', [PublicWebsiteController::class, 'submitTrainingEnrollment'])
+        ->middleware('throttle:5,1')
+        ->name('public.training.enroll');
     Route::post('/enquiry', [PublicWebsiteController::class, 'submitEnquiry'])
         ->middleware('throttle:10,1')
         ->name('public.enquiry.submit');
@@ -383,6 +387,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/courses/{course}', [TrainingController::class, 'updateCourse'])->name('courses.update');
             Route::post('/courses/{course}/duplicate', [TrainingController::class, 'duplicateCourse'])->name('courses.duplicate');
             Route::post('/courses/{course}/archive', [TrainingController::class, 'archiveCourse'])->name('courses.archive');
+            Route::delete('/courses/{course}', [TrainingController::class, 'deleteCourse'])->name('courses.destroy');
             Route::match(['get', 'post'], '/categories', [TrainingController::class, 'categories'])->name('categories');
         });
 

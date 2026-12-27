@@ -27,6 +27,7 @@ Core relationship groups:
 - `certificates` belong to a student and enrollment and retain issued/revoke history.
 
 Course fee, admission fee, duration and course identity are copied into each enrollment snapshot. Subsequent course updates do not mutate these records.
+Course duration supports fractional values such as 1.5 months.
 
 ## Permissions
 
@@ -58,9 +59,13 @@ Administrators receive all permissions. Navigation and routes check the same per
 - `/training/examinations`
 - `/training/certificates`
 - `/training/settings`
+- `/training` (public course catalog and direct enrollment)
 - `/verify-certificate/{verificationCode}` (public, rate-limited)
 
 ## Financial Controls
+
+Public enrollment creates a student, admission and fee account without collecting online payment; the remaining balance is recorded for staff follow-up. Existing-student contact details are rejected to prevent duplicate records, and batch selection is optional and capacity-checked.
+Archived courses can be permanently deleted only when they have no enrollment, batch, inquiry or examination history; courses with history should remain archived.
 
 Payments are recorded in database transactions. The backend recalculates paid and remaining balances, rejects overpayments, honors the entered payment date, and supports an idempotency key for duplicate submissions. Payments remain distinguishable from existing OMS income records.
 

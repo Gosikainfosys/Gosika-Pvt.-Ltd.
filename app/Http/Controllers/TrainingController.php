@@ -20,6 +20,7 @@ use App\Models\StudentInquiry;
 use App\Models\StudentPayment;
 use App\Models\StudentResult;
 use App\Models\TrainingSetting;
+use App\Services\TrainingNumberGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -93,7 +94,7 @@ class TrainingController extends Controller
             'level' => ['required', 'string', 'max:50'],
             'description' => ['nullable', 'string'],
             'objectives' => ['nullable', 'string'],
-            'duration' => ['required', 'integer', 'min:1'],
+            'duration' => ['required', 'numeric', 'min:0.01'],
             'duration_unit' => ['required', Rule::in(['days', 'weeks', 'months'])],
             'total_classes' => ['required', 'integer', 'min:0'],
             'class_duration_minutes' => ['required', 'integer', 'min:1'],
@@ -129,7 +130,7 @@ class TrainingController extends Controller
             'level' => ['required', 'string', 'max:50'],
             'description' => ['nullable', 'string'],
             'objectives' => ['nullable', 'string'],
-            'duration' => ['required', 'integer', 'min:1'],
+            'duration' => ['required', 'numeric', 'min:0.01'],
             'duration_unit' => ['required', Rule::in(['days', 'weeks', 'months'])],
             'total_classes' => ['required', 'integer', 'min:0'],
             'class_duration_minutes' => ['required', 'integer', 'min:1'],
@@ -145,15 +146,19 @@ class TrainingController extends Controller
             'cover_image' => ['nullable', 'image', 'max:4096'],
         ]);
 
+        $previousCoverImage = null;
         if ($request->hasFile('cover_image')) {
-            if ($course->cover_image) {
-                Storage::disk('public')->delete($course->cover_image);
-            }
+            $previousCoverImage = $course->cover_image;
             $validated['cover_image'] = $request->file('cover_image')->store('training/courses', 'public');
         }
 
         $before = $course->only(['name', 'course_fee', 'admission_fee', 'duration', 'duration_unit', 'status']);
         $course->update($validated);
+        if ($previousCoverImage
+            && !Course::withTrashed()->where('cover_image', $previousCoverImage)->exists()
+            && Storage::disk('public')->exists($previousCoverImage)) {
+            Storage::disk('public')->delete($previousCoverImage);
+        }
         AuditLog::log('update', 'training_course', $course->id, 'Updated training course '.$course->name, [
             'before' => $before,
             'after' => $course->only(['name', 'course_fee', 'admission_fee', 'duration', 'duration_unit', 'status']),
@@ -185,6 +190,44 @@ class TrainingController extends Controller
         $course->update(['status' => 'archived']);
         AuditLog::log('archive', 'training_course', $course->id, 'Archived training course '.$course->name);
         return back()->with('success', 'Course archived.');
+    }
+
+    public function deleteCourse(Course $course)
+    {
+        $result = DB::transaction(function () use ($course) {
+            $course = Course::query()->lockForUpdate()->findOrFail($course->id);
+            if ($course->status !== 'archived') {
+                return ['error' => 'Archive the course before permanently deleting it.'];
+            }
+
+            $hasHistory = $course->enrollments()->exists()
+                || Batch::withTrashed()->where('course_id', $course->id)->exists()
+                || StudentInquiry::where('course_id', $course->id)->exists()
+                || Examination::where('course_id', $course->id)->exists();
+            if ($hasHistory) {
+                return ['error' => 'This course has enrollment, batch, inquiry, or examination history and cannot be permanently deleted.'];
+            }
+
+            $coverImage = $course->cover_image;
+            AuditLog::log('delete', 'training_course', $course->id, 'Permanently deleted training course '.$course->name);
+            $course->forceDelete();
+
+            return ['cover_image' => $coverImage];
+        });
+
+        if (isset($result['error'])) {
+            return back()->withErrors(['course' => $result['error']]);
+        }
+
+        if ($result['cover_image']
+            && !Course::withTrashed()->where('cover_image', $result['cover_image'])->exists()
+            && Storage::disk('public')->exists($result['cover_image'])
+            && !Storage::disk('public')->delete($result['cover_image'])) {
+            report(new \RuntimeException('Could not remove deleted training course cover image: '.$result['cover_image']));
+            return back()->withErrors(['course' => 'The course was deleted, but its cover image could not be removed. Contact an administrator.']);
+        }
+
+        return back()->with('success', 'Course permanently deleted.');
     }
 
     public function categories(Request $request)
@@ -805,28 +848,12 @@ class TrainingController extends Controller
 
     private function generateNumber(string $settingKey, string $fallback, string $table, string $column): string
     {
-        $setting = TrainingSetting::current();
-        $format = $setting->{$settingKey} ?: $fallback;
-        $year = now()->year;
-        $number = 1;
-        do {
-            $candidate = str_replace(['{YEAR}', '{NUMBER}'], [$year, str_pad((string) $number, 5, '0', STR_PAD_LEFT)], $format);
-            $exists = DB::table($table)->where($column, $candidate)->exists();
-            $number++;
-        } while ($exists);
-        return $candidate;
+        return app(TrainingNumberGenerator::class)->generateConfigured($settingKey, $fallback, $table, $column);
     }
 
     private function nextSequence(string $format, string $table, string $column): string
     {
-        $year = now()->year;
-        $number = 1;
-        do {
-            $candidate = str_replace(['{YEAR}', '{NUMBER}'], [$year, str_pad((string) $number, 5, '0', STR_PAD_LEFT)], $format);
-            $exists = DB::table($table)->where($column, $candidate)->exists();
-            $number++;
-        } while ($exists);
-        return $candidate;
+        return app(TrainingNumberGenerator::class)->generate($format, $table, $column);
     }
 
     private function gradeForPercentage(float $percentage): string

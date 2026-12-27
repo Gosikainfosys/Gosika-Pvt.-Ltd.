@@ -62,6 +62,9 @@ export default function PublicLayout({ children }) {
         source_page: currentPath,
         website_url_hp: '',
     });
+    const publicNavItems = navItems.some((item) => item.url === '/training')
+        ? navItems
+        : [...navItems, { id: 'public-training', url: '/training', label: 'Training' }];
 
     const submitQuickEnquiry = (e) => {
         e.preventDefault();
@@ -160,7 +163,7 @@ export default function PublicLayout({ children }) {
 
                     {/* Desktop Navigation */}
                     <nav className="hidden xl:flex items-center gap-6">
-                        {navItems.map((item) => {
+                        {publicNavItems.map((item) => {
                             const isActive = item.url === '/' ? currentPath === '/' : currentPath.startsWith(item.url);
                             return (
                                 <Link
@@ -213,7 +216,7 @@ export default function PublicLayout({ children }) {
                 {/* Mobile Navigation Drawer */}
                 {mobileMenuOpen && (
                     <div className="xl:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 shadow-lg">
-                        {navItems.map((item) => (
+                        {publicNavItems.map((item) => (
                             <Link
                                 key={item.id}
                                 href={item.url}

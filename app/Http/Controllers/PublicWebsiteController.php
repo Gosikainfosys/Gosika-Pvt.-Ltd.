@@ -4,11 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
+use App\Models\AuditLog;
+use App\Models\Batch;
+use App\Models\BatchStudent;
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\EnrollmentFeeAccount;
 use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\NewsletterSubscriber;
 use App\Models\Notification;
 use App\Models\PortfolioProject;
+use App\Models\Student;
 use App\Models\WebsiteEnquiry;
 use App\Models\WebsiteNavItem;
 use App\Models\WebsiteSection;
@@ -16,9 +23,13 @@ use App\Models\WebsiteSeoPage;
 use App\Models\WebsiteService;
 use App\Models\WebsiteSetting;
 use App\Models\WebsiteTestimonial;
+use App\Services\TrainingNumberGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class PublicWebsiteController extends Controller
@@ -341,6 +352,169 @@ class PublicWebsiteController extends Controller
         ]);
     }
 
+    public function training()
+    {
+        $courses = Course::with('category')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $batches = Batch::query()
+            ->whereIn('status', ['planned', 'active'])
+            ->withCount(['students as enrolled_students_count' => fn ($query) => $query->where('status', 'active')])
+            ->orderBy('start_date')
+            ->get(['id', 'course_id', 'name', 'start_date', 'capacity', 'status']);
+
+        return Inertia::render('Public/Training', [
+            ...$this->sharedData('training', [
+                'seo_title' => 'Training Courses | Gosika Infosys',
+                'meta_description' => 'Explore professional training courses and enroll online with Gosika Infosys.',
+            ]),
+            'courses' => $courses,
+            'batches' => $batches,
+        ]);
+    }
+
+    public function submitTrainingEnrollment(
+        Request $request,
+        Course $course,
+        TrainingNumberGenerator $numberGenerator
+    ) {
+        abort_unless($course->status === 'active', 404);
+
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'max:255'],
+            'mobile' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'gender' => ['nullable', 'string', 'max:30'],
+            'permanent_address' => ['nullable', 'string', 'max:2000'],
+            'current_address' => ['nullable', 'string', 'max:2000'],
+            'guardian_name' => ['nullable', 'string', 'max:255'],
+            'guardian_mobile' => ['nullable', 'string', 'max:30'],
+            'education_qualification' => ['nullable', 'string', 'max:255'],
+            'previous_experience' => ['nullable', 'string', 'max:2000'],
+            'batch_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('batches', 'id')->where('course_id', $course->id)->whereIn('status', ['planned', 'active']),
+            ],
+        ]);
+
+        $enrollment = DB::transaction(function () use ($validated, $course, $numberGenerator, $request) {
+            $course = Course::query()->where('status', 'active')->lockForUpdate()->findOrFail($course->id);
+
+            $existingStudent = Student::query()
+                ->where('mobile', $validated['mobile'])
+                ->when($validated['email'] ?? null, fn ($query, $email) => $query->orWhere('email', $email))
+                ->exists();
+            if ($existingStudent) {
+                throw ValidationException::withMessages([
+                    'mobile' => 'A student with this phone number or email already exists. Please contact the training office to enroll.',
+                ]);
+            }
+
+            $batch = null;
+            if (!empty($validated['batch_id'])) {
+                $batch = Batch::query()->lockForUpdate()->findOrFail($validated['batch_id']);
+                if ($batch->course_id !== $course->id || !in_array($batch->status, ['planned', 'active'], true)) {
+                    throw ValidationException::withMessages(['batch_id' => 'This batch is no longer available for the selected course.']);
+                }
+
+                $enrolledCount = BatchStudent::where('batch_id', $batch->id)->where('status', 'active')->count();
+                if ($enrolledCount >= $batch->capacity) {
+                    throw ValidationException::withMessages(['batch_id' => 'This batch is full. Please select another batch.']);
+                }
+            }
+
+            $today = now()->toDateString();
+            $student = Student::create([
+                'student_id' => $numberGenerator->generateConfigured(
+                    'student_id_format',
+                    'GOS-STU-{YEAR}-{NUMBER}',
+                    'students',
+                    'student_id'
+                ),
+                ...collect($validated)->only([
+                    'full_name', 'mobile', 'email', 'date_of_birth', 'gender',
+                    'permanent_address', 'current_address', 'guardian_name', 'guardian_mobile',
+                    'education_qualification', 'previous_experience',
+                ])->all(),
+                'registration_date' => $today,
+                'status' => 'active',
+            ]);
+
+            $syllabus = $course->syllabusVersions()->where('status', 'published')->latest('version')->first();
+            $admissionNumber = $numberGenerator->generateConfigured(
+                'admission_number_format',
+                'GOS-ADM-{YEAR}-{NUMBER}',
+                'enrollments',
+                'admission_number'
+            );
+            $enrollment = Enrollment::create([
+                'admission_number' => $admissionNumber,
+                'student_id' => $student->id,
+                'course_id' => $course->id,
+                'batch_id' => $batch?->id,
+                'syllabus_version_id' => $syllabus?->id,
+                'enrollment_date' => $today,
+                'course_fee_snapshot' => $course->course_fee,
+                'admission_fee_snapshot' => $course->admission_fee,
+                'duration_snapshot' => $course->duration,
+                'duration_unit_snapshot' => $course->duration_unit,
+                'course_snapshot' => $course->only([
+                    'name', 'course_code', 'duration', 'duration_unit', 'course_fee',
+                    'admission_fee', 'total_classes', 'total_training_hours',
+                ]),
+                'status' => 'active',
+            ]);
+
+            $netPayable = (float) $course->course_fee + (float) $course->admission_fee;
+            EnrollmentFeeAccount::create([
+                'enrollment_id' => $enrollment->id,
+                'gross_course_fee' => $course->course_fee,
+                'admission_fee' => $course->admission_fee,
+                'additional_charges' => 0,
+                'discount' => 0,
+                'net_payable' => $netPayable,
+                'amount_paid' => 0,
+                'remaining_balance' => $netPayable,
+                'status' => $netPayable > 0 ? 'pending' : 'paid',
+            ]);
+
+            if ($batch) {
+                BatchStudent::create([
+                    'batch_id' => $batch->id,
+                    'student_id' => $student->id,
+                    'assigned_at' => $today,
+                    'status' => 'active',
+                ]);
+            }
+
+            AuditLog::create([
+                'user_name' => 'Public enrollment form',
+                'action' => 'create',
+                'module' => 'training_admission',
+                'record_id' => $enrollment->id,
+                'description' => 'Public enrollment created admission '.$enrollment->admission_number,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'details' => ['course_id' => $course->id, 'student_id' => $student->id],
+            ]);
+
+            Notification::create([
+                'type' => 'training_enrollment',
+                'title' => 'New Public Training Enrollment',
+                'message' => $student->full_name.' enrolled in '.$course->name.' ('.$enrollment->admission_number.').',
+                'link' => '/training/admissions',
+            ]);
+
+            return $enrollment;
+        });
+
+        return back()->with('success', 'Enrollment confirmed. Your admission number is '.$enrollment->admission_number.'.');
+    }
+
     public function submitEnquiry(Request $request)
     {
         // Honeypot check against automated bots
@@ -478,6 +652,7 @@ class PublicWebsiteController extends Controller
             ['loc' => url('/blog'), 'lastmod' => null],
             ['loc' => url('/careers'), 'lastmod' => null],
             ['loc' => url('/contact'), 'lastmod' => null],
+            ['loc' => url('/training'), 'lastmod' => null],
         ];
 
         foreach (WebsiteService::published()->get(['slug', 'updated_at']) as $service) {

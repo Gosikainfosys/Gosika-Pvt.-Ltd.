@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Course extends Model
 {
@@ -20,7 +21,7 @@ class Course extends Model
     ];
 
     protected $casts = [
-        'duration' => 'integer',
+        'duration' => 'decimal:2',
         'total_classes' => 'integer',
         'class_duration_minutes' => 'integer',
         'total_training_hours' => 'decimal:2',
@@ -29,6 +30,14 @@ class Course extends Model
         'assessment_configuration' => 'array',
         'certificate_eligibility_rules' => 'array',
     ];
+    protected $appends = ['cover_image_url'];
+
+    public function getCoverImageUrlAttribute(): ?string
+    {
+        return $this->cover_image
+            ? Storage::disk('public')->url($this->cover_image)
+            : null;
+    }
 
     public function category(): BelongsTo
     {

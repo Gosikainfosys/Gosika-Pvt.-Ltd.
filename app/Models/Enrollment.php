@@ -17,6 +17,7 @@ class Enrollment extends Model
         'enrollment_date' => 'date',
         'course_fee_snapshot' => 'decimal:2',
         'admission_fee_snapshot' => 'decimal:2',
+        'duration_snapshot' => 'decimal:2',
         'course_snapshot' => 'array',
     ];
 

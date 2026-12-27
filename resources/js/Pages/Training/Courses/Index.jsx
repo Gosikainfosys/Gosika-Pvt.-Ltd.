@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Pagination from '@/Components/Pagination';
 import Modal from '@/Components/Modal';
-import { Copy, Download, Plus, Search, Archive, Pencil } from 'lucide-react';
+import { Copy, Download, Plus, Search, Archive, Pencil, Trash2 } from 'lucide-react';
 
 const emptyCourse = (admissionFee) => ({
     course_code: '',
@@ -29,6 +29,7 @@ const emptyCourse = (admissionFee) => ({
 });
 
 export default function Index({ courses, categories = [], filters = {}, defaultAdmissionFee = 0 }) {
+    const { errors = {} } = usePage().props;
     const [open, setOpen] = useState(false);
     const [editingCourse, setEditingCourse] = useState(null);
     const [search, setSearch] = useState(filters.search || '');
@@ -100,6 +101,7 @@ export default function Index({ courses, categories = [], filters = {}, defaultA
                     <Plus className="h-4 w-4" /> New Course
                 </button>
             </div>
+            {errors.course && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{errors.course}</div>}
 
             <div className="mb-6 rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-2xs">
                 <form onSubmit={applyFilters} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]">
@@ -124,7 +126,12 @@ export default function Index({ courses, categories = [], filters = {}, defaultA
                             {courses.data.map((course) => (
                                 <tr key={course.id} className="transition hover:bg-gray-50/70">
                                     <td className="whitespace-nowrap px-5 py-3 font-mono font-bold text-gray-800">{course.course_code}</td>
-                                    <td className="px-5 py-3 font-bold text-gray-900">{course.name}</td>
+                                    <td className="px-5 py-3 font-bold text-gray-900">
+                                        <div className="flex items-center gap-3">
+                                            {course.cover_image_url ? <img src={course.cover_image_url} alt="" className="h-10 w-14 shrink-0 rounded-md border border-gray-100 object-cover" /> : <div className="h-10 w-14 shrink-0 rounded-md bg-gray-100" />}
+                                            <span>{course.name}</span>
+                                        </div>
+                                    </td>
                                     <td className="px-5 py-3 text-gray-600">{course.category?.name || '—'}</td>
                                     <td className="whitespace-nowrap px-5 py-3 text-gray-700">{course.duration} {course.duration_unit}</td>
                                     <td className="whitespace-nowrap px-5 py-3 font-mono font-bold text-gray-800">NPR {Number(course.course_fee).toLocaleString()}</td>
@@ -133,6 +140,7 @@ export default function Index({ courses, categories = [], filters = {}, defaultA
                                         <button type="button" title="Edit course" onClick={() => openEdit(course)} className="rounded-md p-2 text-gray-500 hover:bg-orange-50 hover:text-[#FF5500]"><Pencil className="h-3.5 w-3.5" /></button>
                                         <button type="button" title="Duplicate course" onClick={() => router.post(`/training/courses/${course.id}/duplicate`)} className="rounded-md p-2 text-gray-500 hover:bg-orange-50 hover:text-[#FF5500]"><Copy className="h-3.5 w-3.5" /></button>
                                         {course.status !== 'archived' && <button type="button" title="Archive course" onClick={() => { if (window.confirm(`Archive ${course.name}?`)) router.post(`/training/courses/${course.id}/archive`); }} className="rounded-md p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><Archive className="h-3.5 w-3.5" /></button>}
+                                        {course.status === 'archived' && <button type="button" title="Permanently delete course" onClick={() => { if (window.confirm(`Permanently delete ${course.name}? This cannot be undone. Courses with training history cannot be deleted.`)) router.delete(`/training/courses/${course.id}`); }} className="rounded-md p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>}
                                     </div></td>
                                 </tr>
                             ))}
@@ -150,7 +158,7 @@ export default function Index({ courses, categories = [], filters = {}, defaultA
                         <Field label="Course Name *" value={form.data.name} onChange={(value) => form.setData('name', value)} error={form.errors.name} required />
                         <SelectField label="Category" value={form.data.course_category_id} onChange={(value) => form.setData('course_category_id', value)} options={categories.map((category) => [category.id, category.name])} />
                         <SelectField label="Level *" value={form.data.level} onChange={(value) => form.setData('level', value)} options={['beginner', 'intermediate', 'advanced'].map((level) => [level, level])} />
-                        <Field label="Duration *" type="number" min="1" value={form.data.duration} onChange={(value) => form.setData('duration', value)} error={form.errors.duration} required />
+                        <Field label="Duration *" type="number" min="0.01" step="0.01" value={form.data.duration} onChange={(value) => form.setData('duration', value)} error={form.errors.duration} required />
                         <SelectField label="Duration Unit *" value={form.data.duration_unit} onChange={(value) => form.setData('duration_unit', value)} options={['days', 'weeks', 'months'].map((unit) => [unit, unit])} />
                         <Field label="Total Classes *" type="number" min="0" value={form.data.total_classes} onChange={(value) => form.setData('total_classes', value)} error={form.errors.total_classes} required />
                         <Field label="Class Duration (minutes) *" type="number" min="1" value={form.data.class_duration_minutes} onChange={(value) => form.setData('class_duration_minutes', value)} error={form.errors.class_duration_minutes} required />
