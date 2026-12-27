@@ -3,42 +3,194 @@ import { Head, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Pagination from '@/Components/Pagination';
 import Modal from '@/Components/Modal';
-import { Plus } from 'lucide-react';
+import { Copy, Download, Plus, Search, Archive, Pencil } from 'lucide-react';
 
-export default function Index({ courses, categories = [], filters = {} }) {
+const emptyCourse = (admissionFee) => ({
+    course_code: '',
+    name: '',
+    course_category_id: '',
+    level: 'beginner',
+    description: '',
+    objectives: '',
+    duration: 1,
+    duration_unit: 'months',
+    total_classes: 0,
+    class_duration_minutes: 60,
+    total_training_hours: 0,
+    course_fee: 0,
+    admission_fee: admissionFee,
+    minimum_enrollment_requirements: '',
+    prerequisites: '',
+    practical_requirements: '',
+    assessment_configuration: {},
+    certificate_eligibility_rules: {},
+    status: 'active',
+    cover_image: null,
+});
+
+export default function Index({ courses, categories = [], filters = {}, defaultAdmissionFee = 0 }) {
     const [open, setOpen] = useState(false);
-    const { data, setData, post, put, processing, errors, reset } = useForm({
-        course_code: '', name: '', course_category_id: '', level: 'beginner', description: '',
-        duration: 1, duration_unit: 'months', total_classes: 0, class_duration_minutes: 60,
-        total_training_hours: 0, course_fee: 0, admission_fee: 500, status: 'active',
-    });
-    const submit = (e) => { e.preventDefault(); post('/training/courses', { onSuccess: () => { reset(); setOpen(false); } }); };
+    const [editingCourse, setEditingCourse] = useState(null);
+    const [search, setSearch] = useState(filters.search || '');
+    const [status, setStatus] = useState(filters.status || '');
+    const [assessmentText, setAssessmentText] = useState('{}');
+    const [eligibilityText, setEligibilityText] = useState('{}');
+    const form = useForm(emptyCourse(defaultAdmissionFee));
+
+    const openCreate = () => {
+        setEditingCourse(null);
+        form.reset();
+        form.setData(emptyCourse(defaultAdmissionFee));
+        setAssessmentText('{}');
+        setEligibilityText('{}');
+        setOpen(true);
+    };
+
+    const openEdit = (course) => {
+        setEditingCourse(course);
+        form.setData({ ...emptyCourse(defaultAdmissionFee), ...course, cover_image: null });
+        setAssessmentText(JSON.stringify(course.assessment_configuration || {}, null, 2));
+        setEligibilityText(JSON.stringify(course.certificate_eligibility_rules || {}, null, 2));
+        setOpen(true);
+    };
+
+    const submit = (event) => {
+        event.preventDefault();
+        let assessment;
+        let eligibility;
+        try {
+            assessment = JSON.parse(assessmentText || '{}');
+            eligibility = JSON.parse(eligibilityText || '{}');
+            if (!assessment || Array.isArray(assessment) || typeof assessment !== 'object') throw new Error();
+            if (!eligibility || Array.isArray(eligibility) || typeof eligibility !== 'object') throw new Error();
+        } catch {
+            form.setError('assessment_configuration', 'Assessment and eligibility settings must be valid JSON objects.');
+            return;
+        }
+
+        form.setData('assessment_configuration', assessment);
+        form.setData('certificate_eligibility_rules', eligibility);
+        form.transform((data) => ({
+            ...data,
+            assessment_configuration: assessment,
+            certificate_eligibility_rules: eligibility,
+        }));
+        const options = { onSuccess: () => { form.reset(); setOpen(false); setEditingCourse(null); } };
+        if (editingCourse) {
+            form.put(`/training/courses/${editingCourse.id}`, options);
+        } else {
+            form.post('/training/courses', options);
+        }
+    };
+
+    const applyFilters = (event) => {
+        event.preventDefault();
+        router.get('/training/courses', { search, status }, { preserveState: true, preserveScroll: true });
+    };
+
     return (
-        <AdminLayout title="Courses">
+        <AdminLayout title="Course Management">
             <Head title="Course Management" />
-            <div className="flex justify-between mb-5"><div><h1 className="text-2xl font-black">Course Management</h1><p className="text-sm text-gray-500">Create and maintain dynamic training courses</p></div><button onClick={() => setOpen(true)} className="h-10 px-4 bg-[#E87532] text-white rounded-lg text-sm font-bold flex items-center gap-2"><Plus className="h-4 w-4" />New Course</button></div>
-            <div className="bg-white border border-[#E8ECE7] rounded-xl overflow-hidden">
-                <table className="w-full text-sm"><thead className="bg-[#F7F7F3]"><tr><th className="p-3 text-left">Code</th><th className="p-3 text-left">Course</th><th className="p-3 text-left">Duration</th><th className="p-3 text-right">Fee</th><th className="p-3 text-left">Status</th></tr></thead><tbody>{courses.data.map(course => <tr key={course.id} className="border-t"><td className="p-3 font-bold">{course.course_code}</td><td className="p-3">{course.name}</td><td className="p-3">{course.duration} {course.duration_unit}</td><td className="p-3 text-right">{Number(course.course_fee).toLocaleString()}</td><td className="p-3">{course.status}</td></tr>)}</tbody></table>
-                {!courses.data.length && <p className="p-8 text-center text-sm text-gray-400">No courses created yet.</p>}
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 className="text-xl font-black tracking-tight text-[#202124] sm:text-2xl">Course Management</h1>
+                    <p className="text-xs text-[#6B7280]">Create and maintain dynamic training courses</p>
+                </div>
+                <button type="button" onClick={openCreate} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF5500] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#E04B00]">
+                    <Plus className="h-4 w-4" /> New Course
+                </button>
             </div>
-            <Pagination data={courses} />
-            <Modal show={open} onClose={() => setOpen(false)} title="Create Course">
-                <form onSubmit={submit} className="grid md:grid-cols-2 gap-4">
-                    <Field label="Course Code" value={data.course_code} onChange={v=>setData('course_code',v)} error={errors.course_code}/>
-                    <Field label="Course Name" value={data.name} onChange={v=>setData('name',v)} error={errors.name}/>
-                    <label className="text-xs font-bold">Category<select className="mt-1 w-full border rounded-lg px-3 py-2" value={data.course_category_id} onChange={e=>setData('course_category_id',e.target.value)}><option value="">Select category</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-                    <Field label="Duration" type="number" value={data.duration} onChange={v=>setData('duration',v)} />
-                    <label className="text-xs font-bold">Duration Unit<select className="mt-1 w-full border rounded-lg px-3 py-2" value={data.duration_unit} onChange={e=>setData('duration_unit',e.target.value)}><option>days</option><option>weeks</option><option>months</option></select></label>
-                    <Field label="Total Classes" type="number" value={data.total_classes} onChange={v=>setData('total_classes',v)} />
-                    <Field label="Class Duration (minutes)" type="number" value={data.class_duration_minutes} onChange={v=>setData('class_duration_minutes',v)} />
-                    <Field label="Training Hours" type="number" value={data.total_training_hours} onChange={v=>setData('total_training_hours',v)} />
-                    <Field label="Course Fee" type="number" value={data.course_fee} onChange={v=>setData('course_fee',v)} />
-                    <Field label="Admission Fee" type="number" value={data.admission_fee} onChange={v=>setData('admission_fee',v)} />
-                    <label className="md:col-span-2 text-xs font-bold">Description<textarea className="mt-1 w-full border rounded-lg px-3 py-2" value={data.description} onChange={e=>setData('description',e.target.value)} /></label>
-                    <div className="md:col-span-2 flex justify-end gap-2"><button type="button" onClick={()=>setOpen(false)} className="px-4 py-2 border rounded-lg text-sm">Cancel</button><button disabled={processing} className="px-4 py-2 bg-[#E87532] text-white rounded-lg text-sm font-bold">Create Course</button></div>
+
+            <div className="mb-6 rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-2xs">
+                <form onSubmit={applyFilters} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search course name or code..." className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-xs focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]" />
+                    </div>
+                    <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-lg border border-gray-200 px-3 py-2 text-xs focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]">
+                        <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="archived">Archived</option>
+                    </select>
+                    <button className="rounded-lg bg-[#202124] px-4 py-2 text-xs font-bold text-white transition hover:bg-black">Filter</button>
+                </form>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
+                <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 text-xs">
+                        <thead className="bg-[#F7F8FA]"><tr>
+                            {['Course Code', 'Course Name', 'Category', 'Duration', 'Course Fee', 'Status', 'Actions'].map((heading) => <th key={heading} className="px-5 py-3 text-left font-bold uppercase text-gray-500">{heading}</th>)}
+                        </tr></thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {courses.data.map((course) => (
+                                <tr key={course.id} className="transition hover:bg-gray-50/70">
+                                    <td className="whitespace-nowrap px-5 py-3 font-mono font-bold text-gray-800">{course.course_code}</td>
+                                    <td className="px-5 py-3 font-bold text-gray-900">{course.name}</td>
+                                    <td className="px-5 py-3 text-gray-600">{course.category?.name || '—'}</td>
+                                    <td className="whitespace-nowrap px-5 py-3 text-gray-700">{course.duration} {course.duration_unit}</td>
+                                    <td className="whitespace-nowrap px-5 py-3 font-mono font-bold text-gray-800">NPR {Number(course.course_fee).toLocaleString()}</td>
+                                    <td className="px-5 py-3"><span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold uppercase text-gray-600">{course.status}</span></td>
+                                    <td className="px-5 py-3"><div className="flex items-center gap-1">
+                                        <button type="button" title="Edit course" onClick={() => openEdit(course)} className="rounded-md p-2 text-gray-500 hover:bg-orange-50 hover:text-[#FF5500]"><Pencil className="h-3.5 w-3.5" /></button>
+                                        <button type="button" title="Duplicate course" onClick={() => router.post(`/training/courses/${course.id}/duplicate`)} className="rounded-md p-2 text-gray-500 hover:bg-orange-50 hover:text-[#FF5500]"><Copy className="h-3.5 w-3.5" /></button>
+                                        {course.status !== 'archived' && <button type="button" title="Archive course" onClick={() => { if (window.confirm(`Archive ${course.name}?`)) router.post(`/training/courses/${course.id}/archive`); }} className="rounded-md p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"><Archive className="h-3.5 w-3.5" /></button>}
+                                    </div></td>
+                                </tr>
+                            ))}
+                            {!courses.data.length && <tr><td colSpan="7" className="py-10 text-center text-xs text-gray-400">No courses found.</td></tr>}
+                        </tbody>
+                    </table>
+                </div>
+                <Pagination links={courses.links} />
+            </div>
+
+            <Modal isOpen={open} onClose={() => setOpen(false)} title={editingCourse ? 'Edit Course' : 'Create Course'} maxWidth="max-w-4xl">
+                <form onSubmit={submit} className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <Field label="Course Code *" value={form.data.course_code} onChange={(value) => form.setData('course_code', value)} error={form.errors.course_code} required />
+                        <Field label="Course Name *" value={form.data.name} onChange={(value) => form.setData('name', value)} error={form.errors.name} required />
+                        <SelectField label="Category" value={form.data.course_category_id} onChange={(value) => form.setData('course_category_id', value)} options={categories.map((category) => [category.id, category.name])} />
+                        <SelectField label="Level *" value={form.data.level} onChange={(value) => form.setData('level', value)} options={['beginner', 'intermediate', 'advanced'].map((level) => [level, level])} />
+                        <Field label="Duration *" type="number" min="1" value={form.data.duration} onChange={(value) => form.setData('duration', value)} error={form.errors.duration} required />
+                        <SelectField label="Duration Unit *" value={form.data.duration_unit} onChange={(value) => form.setData('duration_unit', value)} options={['days', 'weeks', 'months'].map((unit) => [unit, unit])} />
+                        <Field label="Total Classes *" type="number" min="0" value={form.data.total_classes} onChange={(value) => form.setData('total_classes', value)} error={form.errors.total_classes} required />
+                        <Field label="Class Duration (minutes) *" type="number" min="1" value={form.data.class_duration_minutes} onChange={(value) => form.setData('class_duration_minutes', value)} error={form.errors.class_duration_minutes} required />
+                        <Field label="Training Hours *" type="number" min="0" step="0.25" value={form.data.total_training_hours} onChange={(value) => form.setData('total_training_hours', value)} error={form.errors.total_training_hours} required />
+                        <Field label="Course Fee (NPR) *" type="number" min="0" step="0.01" value={form.data.course_fee} onChange={(value) => form.setData('course_fee', value)} error={form.errors.course_fee} required />
+                        <Field label="Admission Fee (NPR)" type="number" min="0" step="0.01" value={form.data.admission_fee} onChange={(value) => form.setData('admission_fee', value)} error={form.errors.admission_fee} />
+                        <SelectField label="Status *" value={form.data.status} onChange={(value) => form.setData('status', value)} options={['active', 'inactive', 'archived'].map((item) => [item, item])} />
+                        <Field label="Course Cover Image" type="file" accept="image/*" onChange={(value) => form.setData('cover_image', value)} error={form.errors.cover_image} />
+                        <TextField label="Minimum Enrollment Requirements" value={form.data.minimum_enrollment_requirements} onChange={(value) => form.setData('minimum_enrollment_requirements', value)} />
+                        <TextField label="Prerequisites" value={form.data.prerequisites} onChange={(value) => form.setData('prerequisites', value)} />
+                        <TextField label="Practical Requirements" value={form.data.practical_requirements} onChange={(value) => form.setData('practical_requirements', value)} />
+                        <TextField label="Description" value={form.data.description} onChange={(value) => form.setData('description', value)} wide />
+                        <TextField label="Course Objectives" value={form.data.objectives} onChange={(value) => form.setData('objectives', value)} wide />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <JsonField label="Assessment Configuration (JSON)" value={assessmentText} onChange={setAssessmentText} error={form.errors.assessment_configuration} />
+                        <JsonField label="Certificate Eligibility Rules (JSON)" value={eligibilityText} onChange={setEligibilityText} />
+                    </div>
+                    <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
+                        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Cancel</button>
+                        <button disabled={form.processing} className="rounded-lg bg-[#FF5500] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#E04B00] disabled:opacity-60">{form.processing ? 'Saving…' : editingCourse ? 'Save Changes' : 'Create Course'}</button>
+                    </div>
                 </form>
             </Modal>
         </AdminLayout>
     );
 }
-function Field({label,type='text',value,onChange,error}) { return <label className="text-xs font-bold">{label}<input type={type} className="mt-1 w-full border rounded-lg px-3 py-2" value={value} onChange={e=>onChange(e.target.value)} />{error&&<span className="text-red-600">{error}</span>}</label>; }
+
+function Field({ label, value, onChange, error, type = 'text', ...props }) {
+    return <label className="block text-xs font-bold text-gray-700">{label}<input type={type} {...props} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-normal focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]" value={type === 'file' ? undefined : value ?? ''} onChange={(event) => onChange(type === 'file' ? event.target.files[0] : event.target.value)} />{error && <span className="mt-1 block text-[10px] font-normal text-red-600">{error}</span>}</label>;
+}
+
+function SelectField({ label, value, onChange, options }) {
+    return <label className="block text-xs font-bold text-gray-700">{label}<select value={value ?? ''} onChange={(event) => onChange(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-normal focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]"><option value="">Select...</option>{options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}</select></label>;
+}
+
+function TextField({ label, value, onChange, wide = false }) {
+    return <label className={`block text-xs font-bold text-gray-700 ${wide ? 'sm:col-span-2 lg:col-span-3' : ''}`}>{label}<textarea rows="2" value={value ?? ''} onChange={(event) => onChange(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-normal focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]" /></label>;
+}
+
+function JsonField({ label, value, onChange, error }) {
+    return <label className="block text-xs font-bold text-gray-700">{label}<textarea rows="4" value={value} onChange={(event) => onChange(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-xs font-normal focus:border-[#FF5500] focus:outline-none focus:ring-1 focus:ring-[#FF5500]" />{error && <span className="mt-1 block text-[10px] font-normal text-red-600">{error}</span>}</label>;
+}

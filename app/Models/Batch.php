@@ -22,6 +22,11 @@ class Batch extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function primaryInstructor(): BelongsTo
+    {
+        return $this->belongsTo(Instructor::class, 'primary_instructor_id');
+    }
+
     public function students(): HasMany
     {
         return $this->hasMany(BatchStudent::class);

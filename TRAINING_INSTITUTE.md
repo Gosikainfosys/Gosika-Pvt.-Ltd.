@@ -62,7 +62,9 @@ Administrators receive all permissions. Navigation and routes check the same per
 
 ## Financial Controls
 
-Payments are recorded in database transactions. The backend recalculates paid and remaining balances, rejects overpayments, and supports an idempotency key for duplicate submissions. Payments remain distinguishable from existing OMS income records.
+Payments are recorded in database transactions. The backend recalculates paid and remaining balances, rejects overpayments, honors the entered payment date, and supports an idempotency key for duplicate submissions. Payments remain distinguishable from existing OMS income records.
+
+Class scheduling rejects overlapping sessions for the same batch, instructor or classroom. Attendance and examination results are restricted to students assigned to the selected batch, and exam weights must total 100%.
 
 ## Certificate Controls
 
@@ -70,4 +72,4 @@ Certificates use configurable number formats and unpredictable 16-byte verificat
 
 ## Validation and Known Limitations
 
-The core admission-to-payment and certificate workflow is implemented. Syllabus editing, assignment submissions, detailed PDF documents, full reporting exports and advanced role-scoped instructor APIs are represented in navigation and database foundations but require additional phase-specific UI and workflow implementation before they should be considered complete.
+The core admission-to-payment and certificate workflows are implemented, and the training management pages use the shared OMS layout, modal and pagination components. Syllabus editing, assignment submissions, detailed PDF documents, full reporting exports and advanced role-scoped instructor APIs are represented in navigation and database foundations but require additional phase-specific UI and workflow implementation before they should be considered complete.

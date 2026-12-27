@@ -5,13 +5,29 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\StudentPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class TrainingInstituteTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admissions_page_receives_the_live_enrollment_choices(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/training/admissions')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Training/Admissions/Index')
+                ->has('enrollments.data')
+                ->has('students')
+                ->has('courses')
+                ->has('batches'));
+    }
 
     public function test_admin_can_create_course_and_admission_preserves_fee_snapshot(): void
     {
@@ -32,6 +48,8 @@ class TrainingInstituteTest extends TestCase
         ])->assertRedirect();
 
         $course = Course::where('course_code', 'TALLY-101')->firstOrFail();
+        $this->actingAs($admin)->post("/training/courses/{$course->id}/duplicate")->assertRedirect();
+        $this->assertDatabaseHas('courses', ['course_code' => 'TALLY-101-COPY']);
 
         $this->actingAs($admin)->post('/training/students', [
             'full_name' => 'Test Student',
@@ -82,9 +100,10 @@ class TrainingInstituteTest extends TestCase
         ])->assertRedirect();
 
         $enrollment = Enrollment::where('student_id', $student->id)->firstOrFail();
+        $paymentDate = now()->subDay()->toDateString();
         $this->actingAs($admin)->post("/training/enrollments/{$enrollment->id}/payments", [
             'amount' => 2500,
-            'payment_date' => now()->toDateString(),
+            'payment_date' => $paymentDate,
             'payment_method' => 'cash',
             'idempotency_key' => 'unique-payment-test',
         ])->assertRedirect();
@@ -92,6 +111,8 @@ class TrainingInstituteTest extends TestCase
         $account = $enrollment->feeAccount()->firstOrFail();
         $this->assertEquals('2500.00', $account->amount_paid);
         $this->assertEquals('8000.00', $account->remaining_balance);
+        $payment = StudentPayment::where('enrollment_id', $enrollment->id)->firstOrFail();
+        $this->assertSame($paymentDate, $payment->payment_date->toDateString());
     }
 
     public function test_certificate_issue_revocation_and_public_verification(): void

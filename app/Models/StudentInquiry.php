@@ -17,4 +17,9 @@ class StudentInquiry extends Model
     {
         return $this->belongsTo(Course::class);
     }
+
+    public function assignedEmployee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'assigned_employee_id');
+    }
 }

@@ -79,6 +79,7 @@ class TrainingController extends Controller
         return Inertia::render('Training/Courses/Index', [
             'courses' => $query->latest()->paginate(15)->withQueryString(),
             'categories' => CourseCategory::where('is_active', true)->orderBy('display_order')->get(),
+            'defaultAdmissionFee' => TrainingSetting::current()->default_admission_fee,
             'filters' => $request->only(['search', 'status']),
         ]);
     }
@@ -98,7 +99,7 @@ class TrainingController extends Controller
             'class_duration_minutes' => ['required', 'integer', 'min:1'],
             'total_training_hours' => ['required', 'numeric', 'min:0'],
             'course_fee' => ['required', 'numeric', 'min:0'],
-            'admission_fee' => ['required', 'numeric', 'min:0'],
+            'admission_fee' => ['nullable', 'numeric', 'min:0'],
             'minimum_enrollment_requirements' => ['nullable', 'string'],
             'prerequisites' => ['nullable', 'string'],
             'practical_requirements' => ['nullable', 'string'],
@@ -111,6 +112,7 @@ class TrainingController extends Controller
         if ($request->hasFile('cover_image')) {
             $validated['cover_image'] = $request->file('cover_image')->store('training/courses', 'public');
         }
+        $validated['admission_fee'] ??= TrainingSetting::current()->default_admission_fee;
         $validated['created_by'] = $request->user()->id;
 
         $course = Course::create($validated);
@@ -162,7 +164,14 @@ class TrainingController extends Controller
     public function duplicateCourse(Course $course)
     {
         $copy = $course->replicate();
-        $copy->course_code = $course->course_code.'-COPY';
+        $codeBase = substr($course->course_code, 0, 45).'-COPY';
+        $candidateCode = $codeBase;
+        $suffix = 1;
+        while (Course::where('course_code', $candidateCode)->exists()) {
+            $suffixLabel = '-'.$suffix++;
+            $candidateCode = substr($codeBase, 0, 50 - strlen($suffixLabel)).$suffixLabel;
+        }
+        $copy->course_code = $candidateCode;
         $copy->name = $course->name.' Copy';
         $copy->status = 'inactive';
         $copy->created_by = auth()->id();
@@ -188,7 +197,13 @@ class TrainingController extends Controller
                 'display_order' => ['nullable', 'integer', 'min:0'],
                 'is_active' => ['boolean'],
             ]);
-            $validated['slug'] = $validated['slug'] ?? Str::slug($validated['name']);
+            $slug = $validated['slug'] ?? Str::slug($validated['name']);
+            $baseSlug = $slug;
+            $suffix = 1;
+            while (CourseCategory::where('slug', $slug)->exists()) {
+                $slug = $baseSlug.'-'.$suffix++;
+            }
+            $validated['slug'] = $slug;
             $category = CourseCategory::create($validated);
             AuditLog::log('create', 'training_category', $category->id, 'Created course category '.$category->name);
             return back()->with('success', 'Course category created.');
@@ -257,7 +272,13 @@ class TrainingController extends Controller
 
     public function inquiries(Request $request)
     {
-        $query = StudentInquiry::query()->with('course');
+        $query = StudentInquiry::query()->with(['course', 'assignedEmployee']);
+        if ($request->filled('search')) {
+            $search = $request->string('search');
+            $query->where(fn ($q) => $q->where('student_name', 'like', "%{$search}%")
+                ->orWhere('contact_number', 'like', "%{$search}%")
+                ->orWhere('inquiry_number', 'like', "%{$search}%"));
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
         }
@@ -265,7 +286,8 @@ class TrainingController extends Controller
         return Inertia::render('Training/Inquiries/Index', [
             'inquiries' => $query->latest()->paginate(15)->withQueryString(),
             'courses' => Course::where('status', 'active')->get(['id', 'name']),
-            'filters' => $request->only(['status']),
+            'employees' => \App\Models\Employee::where('status', 'active')->get(['id', 'full_name']),
+            'filters' => $request->only(['search', 'status']),
         ]);
     }
 
@@ -276,10 +298,10 @@ class TrainingController extends Controller
             'contact_number' => ['required', 'string', 'max:30'],
             'course_id' => ['nullable', 'exists:courses,id'],
             'inquiry_date' => ['required', 'date'],
-            'source' => ['required', 'string', 'max:50'],
+            'source' => ['required', Rule::in(['walk-in', 'phone', 'facebook', 'website', 'referral', 'other'])],
             'follow_up_date' => ['nullable', 'date', 'after_or_equal:today'],
             'assigned_employee_id' => ['nullable', 'exists:employees,id'],
-            'status' => ['required', 'string', 'max:50'],
+            'status' => ['required', Rule::in(['new', 'contacted', 'interested', 'follow_up', 'converted', 'not_interested'])],
             'notes' => ['nullable', 'string'],
         ]);
         $validated['inquiry_number'] = $this->nextSequence('GOS-INQ-{YEAR}-{NUMBER}', 'student_inquiries', 'inquiry_number');
@@ -291,7 +313,7 @@ class TrainingController extends Controller
     public function admissions(Request $request)
     {
         return Inertia::render('Training/Admissions/Index', [
-            'enrollments' => Enrollment::with(['student', 'course', 'batch'])->latest()->paginate(15)->withQueryString(),
+            'enrollments' => Enrollment::with(['student', 'course', 'batch', 'feeAccount'])->latest()->paginate(15)->withQueryString(),
             'students' => Student::where('status', 'active')->get(['id', 'student_id', 'full_name', 'mobile']),
             'courses' => Course::where('status', 'active')->get(),
             'batches' => Batch::whereIn('status', ['planned', 'active'])->get(['id', 'batch_code', 'name', 'course_id', 'capacity']),
@@ -389,7 +411,8 @@ class TrainingController extends Controller
     public function batches(Request $request)
     {
         return Inertia::render('Training/Batches/Index', [
-            'batches' => Batch::with(['course', 'students.student'])->latest()->paginate(15)->withQueryString(),
+            'batches' => Batch::with(['course', 'primaryInstructor'])->withCount(['students as students_count' => fn ($query) => $query->where('status', 'active')])
+                ->latest()->paginate(15)->withQueryString(),
             'courses' => Course::where('status', 'active')->get(['id', 'name']),
             'instructors' => \App\Models\Instructor::where('employment_status', 'active')->get(['id', 'name']),
         ]);
@@ -418,11 +441,12 @@ class TrainingController extends Controller
 
     public function attendance(Request $request)
     {
-        $sessions = ClassSession::with(['attendanceRecords.student', 'batch.course'])
+        $sessions = ClassSession::with(['attendanceRecords.student', 'batch.course', 'batch.students.student', 'instructor'])
             ->latest('session_date')->paginate(15);
         return Inertia::render('Training/Attendance/Index', [
             'sessions' => $sessions,
             'batches' => Batch::withCount('students')->whereIn('status', ['planned', 'active'])->get(),
+            'instructors' => \App\Models\Instructor::where('employment_status', 'active')->get(['id', 'name']),
         ]);
     }
 
@@ -443,12 +467,16 @@ class TrainingController extends Controller
                 if (!empty($validated['instructor_id'])) {
                     $q->orWhere('instructor_id', $validated['instructor_id']);
                 }
+                $classroom = Batch::whereKey($validated['batch_id'])->value('classroom');
+                if ($classroom) {
+                    $q->orWhereHas('batch', fn ($batchQuery) => $batchQuery->where('classroom', $classroom));
+                }
             })
             ->where('start_time', '<', $validated['end_time'])
             ->where('end_time', '>', $validated['start_time'])
             ->exists();
         if ($conflict) {
-            return back()->withErrors(['start_time' => 'This batch or instructor already has a conflicting class session.']);
+            return back()->withErrors(['start_time' => 'This batch, instructor or classroom already has a conflicting class session.']);
         }
 
         $session = ClassSession::create($validated);
@@ -467,6 +495,13 @@ class TrainingController extends Controller
 
         DB::transaction(function () use ($validated, $session) {
             foreach ($validated['attendance'] as $row) {
+                $isInBatch = BatchStudent::where('batch_id', $session->batch_id)
+                    ->where('student_id', $row['student_id'])
+                    ->where('status', 'active')
+                    ->exists();
+                if (!$isInBatch) {
+                    abort(422, 'Attendance can only be recorded for active students assigned to this batch.');
+                }
                 $record = AttendanceRecord::where('class_session_id', $session->id)
                     ->where('student_id', $row['student_id'])->first();
                 $before = $record?->only(['status', 'remarks']);
@@ -515,7 +550,8 @@ class TrainingController extends Controller
                 $validated['payment_method'],
                 $validated['reference_no'] ?? null,
                 $validated['notes'] ?? null,
-                $validated['idempotency_key'] ?? null
+                $validated['idempotency_key'] ?? null,
+                $validated['payment_date']
             );
         });
         return back()->with('success', 'Payment recorded.');
@@ -524,9 +560,10 @@ class TrainingController extends Controller
     public function examinations(Request $request)
     {
         return Inertia::render('Training/Examinations/Index', [
-            'examinations' => Examination::with(['results.student'])->latest()->paginate(15),
+            'examinations' => Examination::with(['results.student', 'course', 'batch.students.student'])->latest()->paginate(15),
             'courses' => Course::where('status', 'active')->get(['id', 'name']),
             'batches' => Batch::whereIn('status', ['planned', 'active'])->get(['id', 'name', 'course_id']),
+            'students' => Student::where('status', 'active')->orderBy('full_name')->get(['id', 'student_id', 'full_name']),
         ]);
     }
 
@@ -543,6 +580,9 @@ class TrainingController extends Controller
             'theory_weight' => ['required', 'numeric', 'min:0', 'max:100'],
             'practical_weight' => ['required', 'numeric', 'min:0', 'max:100'],
         ]);
+        if (round((float) $validated['theory_weight'] + (float) $validated['practical_weight'], 2) !== 100.0) {
+            return back()->withErrors(['weights' => 'Theory and practical weights must total 100%.'])->withInput();
+        }
         $validated['examiner_id'] = auth()->id();
         $exam = Examination::create($validated);
         AuditLog::log('create', 'training_examination', $exam->id, 'Created examination '.$exam->name);
@@ -560,10 +600,17 @@ class TrainingController extends Controller
         if ($examination->status === 'published') {
             abort(403, 'Published results cannot be edited without a correction workflow.');
         }
+        if ($examination->batch_id && !BatchStudent::where('batch_id', $examination->batch_id)
+            ->where('student_id', $validated['student_id'])->where('status', 'active')->exists()) {
+            abort(422, 'The student is not actively assigned to this examination batch.');
+        }
 
         $theory = (float) ($validated['theory_marks'] ?? 0);
         $practical = (float) ($validated['practical_marks'] ?? 0);
         $weighted = ($theory * (float) $examination->theory_weight + $practical * (float) $examination->practical_weight) / 100;
+        if ($weighted > (float) $examination->maximum_marks) {
+            abort(422, 'Weighted marks cannot exceed the examination maximum.');
+        }
         $percentage = (float) $examination->maximum_marks > 0
             ? ($weighted / (float) $examination->maximum_marks) * 100
             : 0;
@@ -588,6 +635,9 @@ class TrainingController extends Controller
 
     public function publishResults(Examination $examination)
     {
+        if (!$examination->results()->exists()) {
+            return back()->withErrors(['results' => 'Enter at least one result before publishing.']);
+        }
         $examination->update(['status' => 'published']);
         AuditLog::log('publish', 'training_examination', $examination->id, 'Published examination results');
         return back()->with('success', 'Results published.');
@@ -598,7 +648,7 @@ class TrainingController extends Controller
         return Inertia::render('Training/Certificates/Index', [
             'certificates' => Certificate::with(['student', 'enrollment.course'])->latest()->paginate(15),
             'templates' => CertificateTemplate::where('is_active', true)->get(),
-            'enrollments' => Enrollment::with(['student', 'course'])->where('status', 'completed')->get(),
+            'enrollments' => Enrollment::with(['student', 'course'])->where('status', 'completed')->latest()->limit(200)->get(),
         ]);
     }
 
@@ -727,13 +777,14 @@ class TrainingController extends Controller
         string $method,
         ?string $reference,
         ?string $notes,
-        ?string $idempotencyKey
+        ?string $idempotencyKey,
+        ?string $paymentDate = null
     ): StudentPayment {
         $payment = StudentPayment::create([
             'payment_reference' => $this->nextSequence('GOS-PAY-{YEAR}-{NUMBER}', 'student_payments', 'payment_reference'),
             'enrollment_id' => $enrollment->id,
             'amount' => $amount,
-            'payment_date' => now()->toDateString(),
+            'payment_date' => $paymentDate ?? now()->toDateString(),
             'payment_method' => $method,
             'reference_no' => $reference,
             'notes' => $notes,
