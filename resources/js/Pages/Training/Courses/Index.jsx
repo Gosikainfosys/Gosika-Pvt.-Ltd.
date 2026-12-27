@@ -75,10 +75,11 @@ export default function Index({ courses, categories = [], filters = {}, defaultA
             ...data,
             assessment_configuration: assessment,
             certificate_eligibility_rules: eligibility,
+            ...(editingCourse ? { _method: 'put' } : {}),
         }));
-        const options = { onSuccess: () => { form.reset(); setOpen(false); setEditingCourse(null); } };
+        const options = { forceFormData: true, onSuccess: () => { form.reset(); setOpen(false); setEditingCourse(null); } };
         if (editingCourse) {
-            form.put(`/training/courses/${editingCourse.id}`, options);
+            form.post(`/training/courses/${editingCourse.id}`, options);
         } else {
             form.post('/training/courses', options);
         }

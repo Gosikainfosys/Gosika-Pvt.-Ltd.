@@ -137,7 +137,8 @@ class TrainingInstituteTest extends TestCase
         $this->assertNotEmpty($firstCoverImage);
         Storage::disk('public')->assertExists($firstCoverImage);
 
-        $this->actingAs($admin)->put("/training/courses/{$course->id}", [
+        $this->actingAs($admin)->post("/training/courses/{$course->id}", [
+            '_method' => 'put',
             'course_code' => $course->course_code,
             'name' => $course->name,
             'level' => 'beginner',
