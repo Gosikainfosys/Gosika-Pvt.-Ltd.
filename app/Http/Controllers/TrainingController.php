@@ -111,7 +111,11 @@ class TrainingController extends Controller
         ]);
 
         if ($request->hasFile('cover_image')) {
-            $validated['cover_image'] = $request->file('cover_image')->store('training/courses', 'public');
+            $coverImage = $request->file('cover_image')->store('training/courses', 'public');
+            if (!$coverImage) {
+                return back()->withErrors(['cover_image' => 'The cover image could not be saved. Please try again.'])->withInput();
+            }
+            $validated['cover_image'] = $coverImage;
         }
         $validated['admission_fee'] ??= TrainingSetting::current()->default_admission_fee;
         $validated['created_by'] = $request->user()->id;
@@ -149,7 +153,11 @@ class TrainingController extends Controller
         $previousCoverImage = null;
         if ($request->hasFile('cover_image')) {
             $previousCoverImage = $course->cover_image;
-            $validated['cover_image'] = $request->file('cover_image')->store('training/courses', 'public');
+            $coverImage = $request->file('cover_image')->store('training/courses', 'public');
+            if (!$coverImage) {
+                return back()->withErrors(['cover_image' => 'The cover image could not be saved. Please try again.'])->withInput();
+            }
+            $validated['cover_image'] = $coverImage;
         }
 
         $before = $course->only(['name', 'course_fee', 'admission_fee', 'duration', 'duration_unit', 'status']);

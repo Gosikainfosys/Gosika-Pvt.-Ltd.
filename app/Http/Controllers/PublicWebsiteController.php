@@ -352,7 +352,7 @@ class PublicWebsiteController extends Controller
         ]);
     }
 
-    public function training()
+    public function training(Request $request)
     {
         $courses = Course::with('category')
             ->where('status', 'active')
@@ -372,7 +372,33 @@ class PublicWebsiteController extends Controller
             ]),
             'courses' => $courses,
             'batches' => $batches,
+            'selectedCourseId' => $request->query('course'),
         ]);
+    }
+
+    public function trainingCourse(Course $course)
+    {
+        abort_unless($course->status === 'active', 404);
+        $course->load('category');
+
+        return Inertia::render('Public/TrainingCourse', [
+            ...$this->sharedData('training', [
+                'seo_title' => $course->name.' | Training Courses',
+                'meta_description' => str(strip_tags($course->description ?? 'Explore course details and enroll online with Gosika Infosys.'))
+                    ->limit(155)
+                    ->toString(),
+            ]),
+            'course' => $course,
+        ]);
+    }
+
+    public function trainingCourseCover(Course $course)
+    {
+        $path = $course->cover_image;
+        abort_unless($path && !str_contains($path, '..') && !str_contains($path, '\\'), 404);
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path);
     }
 
     public function submitTrainingEnrollment(
@@ -512,7 +538,8 @@ class PublicWebsiteController extends Controller
             return $enrollment;
         });
 
-        return back()->with('success', 'Enrollment confirmed. Your admission number is '.$enrollment->admission_number.'.');
+        return redirect()->route('public.training')
+            ->with('success', 'Enrollment confirmed. Your admission number is '.$enrollment->admission_number.'.');
     }
 
     public function submitEnquiry(Request $request)
@@ -666,6 +693,9 @@ class PublicWebsiteController extends Controller
         }
         foreach (JobPosting::open()->get(['slug', 'updated_at']) as $job) {
             $urls[] = ['loc' => url('/careers/' . $job->slug), 'lastmod' => $job->updated_at];
+        }
+        foreach (Course::where('status', 'active')->get(['id', 'updated_at']) as $course) {
+            $urls[] = ['loc' => url('/training/courses/'.$course->id), 'lastmod' => $course->updated_at];
         }
 
         $xml = view('seo.sitemap', ['urls' => $urls])->render();

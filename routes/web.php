@@ -60,6 +60,8 @@ Route::middleware('public.maintenance')->group(function () {
         ->name('public.careers.apply');
     Route::get('/contact', [PublicWebsiteController::class, 'contact'])->name('public.contact');
     Route::get('/training', [PublicWebsiteController::class, 'training'])->name('public.training');
+    Route::get('/training/courses/{course}', [PublicWebsiteController::class, 'trainingCourse'])->name('public.training.courses.show');
+    Route::get('/training/courses/{course}/cover', [PublicWebsiteController::class, 'trainingCourseCover'])->name('public.training.courses.cover');
     Route::post('/training/{course}/enroll', [PublicWebsiteController::class, 'submitTrainingEnrollment'])
         ->middleware('throttle:5,1')
         ->name('public.training.enroll');

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Head, useForm } from '@inertiajs/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, BookOpen, Clock3, Users, X } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
 
@@ -21,8 +21,9 @@ const emptyEnrollment = () => ({
 const currency = (amount) => `NPR ${Number(amount || 0).toLocaleString('en-NP', { maximumFractionDigits: 2 })}`;
 const duration = (value) => Number(value || 0).toLocaleString('en-NP', { maximumFractionDigits: 2 });
 
-export default function Training({ courses = [], batches = [] }) {
+export default function Training({ courses = [], batches = [], selectedCourseId = null }) {
     const [selectedCourse, setSelectedCourse] = useState(null);
+    const autoOpenedCourseId = useRef(null);
     const form = useForm(emptyEnrollment());
 
     const openEnrollment = (course) => {
@@ -30,6 +31,14 @@ export default function Training({ courses = [], batches = [] }) {
         form.clearErrors();
         setSelectedCourse(course);
     };
+
+    useEffect(() => {
+        if (!selectedCourseId || String(autoOpenedCourseId.current) === String(selectedCourseId)) return;
+        const course = courses.find((item) => String(item.id) === String(selectedCourseId));
+        if (!course) return;
+        autoOpenedCourseId.current = selectedCourseId;
+        setSelectedCourse(course);
+    }, [courses, selectedCourseId]);
 
     const closeEnrollment = () => {
         if (form.processing) return;
@@ -73,17 +82,19 @@ export default function Training({ courses = [], batches = [] }) {
                             {courses.map((course) => (
                                 <article key={course.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                                     {course.cover_image_url ? (
-                                        <img src={course.cover_image_url} alt="" className="h-48 w-full object-cover" />
+                                        <Link href={`/training/courses/${course.id}`} aria-label={`View ${course.name} details`}>
+                                            <img src={course.cover_image_url} alt="" className="h-48 w-full object-cover" />
+                                        </Link>
                                     ) : (
-                                        <div className="flex h-40 items-center justify-center bg-gradient-to-br from-orange-50 to-blue-50 text-[#FF5500]">
+                                        <Link href={`/training/courses/${course.id}`} aria-label={`View ${course.name} details`} className="flex h-40 items-center justify-center bg-gradient-to-br from-orange-50 to-blue-50 text-[#FF5500]">
                                             <BookOpen className="h-12 w-12" aria-hidden="true" />
-                                        </div>
+                                        </Link>
                                     )}
                                     <div className="flex flex-1 flex-col p-5">
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 {course.category?.name && <p className="text-[11px] font-bold uppercase tracking-wide text-[#FF5500]">{course.category.name}</p>}
-                                                <h3 className="mt-1 text-lg font-black text-[#0F2347]">{course.name}</h3>
+                                                <h3 className="mt-1 text-lg font-black text-[#0F2347]"><Link href={`/training/courses/${course.id}`} className="hover:text-[#FF5500]">{course.name}</Link></h3>
                                             </div>
                                             <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-bold uppercase text-[#D84A00]">{course.level}</span>
                                         </div>
@@ -97,9 +108,12 @@ export default function Training({ courses = [], batches = [] }) {
                                                 <p className="text-[10px] font-bold uppercase text-slate-500">Course fee</p>
                                                 <p className="text-base font-black text-[#0F2347]">{currency(course.course_fee)}</p>
                                             </div>
-                                            <button type="button" onClick={() => openEnrollment(course)} className="inline-flex items-center gap-2 rounded-lg bg-[#FF5500] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#E04B00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] focus-visible:ring-offset-2">
-                                                Enroll now <ArrowRight className="h-4 w-4" />
-                                            </button>
+                                            <div className="flex items-center gap-3">
+                                                <Link href={`/training/courses/${course.id}`} className="text-xs font-bold text-[#0F2347] hover:text-[#FF5500]">Details</Link>
+                                                <button type="button" onClick={() => openEnrollment(course)} className="inline-flex items-center gap-2 rounded-lg bg-[#FF5500] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#E04B00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] focus-visible:ring-offset-2">
+                                                    Enroll now <ArrowRight className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </article>

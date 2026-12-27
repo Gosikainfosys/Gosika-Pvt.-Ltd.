@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 
 class Course extends Model
 {
@@ -34,9 +33,7 @@ class Course extends Model
 
     public function getCoverImageUrlAttribute(): ?string
     {
-        return $this->cover_image
-            ? Storage::disk('public')->url($this->cover_image)
-            : null;
+        return $this->cover_image ? route('public.training.courses.cover', $this->getKey()) : null;
     }
 
     public function category(): BelongsTo

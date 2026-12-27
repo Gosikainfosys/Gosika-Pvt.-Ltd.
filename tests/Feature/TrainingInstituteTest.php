@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\StudentPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -68,7 +69,7 @@ class TrainingInstituteTest extends TestCase
     {
         Storage::fake('public');
         Storage::disk('public')->put('training/courses/public.jpg', 'course cover image');
-        Course::create([
+        $course = Course::create([
             'course_code' => 'PUBLIC-101',
             'name' => 'Public Course',
             'cover_image' => 'training/courses/public.jpg',
@@ -90,8 +91,76 @@ class TrainingInstituteTest extends TestCase
                 ->component('Public/Training')
                 ->has('courses', 1)
                 ->where('courses.0.name', 'Public Course')
-                ->where('courses.0.cover_image_url', Storage::disk('public')->url('training/courses/public.jpg'))
+                ->where('courses.0.cover_image_url', route('public.training.courses.cover', $course->id))
                 ->has('batches'));
+
+        $this->get(route('public.training.courses.cover', $course->id))
+            ->assertOk()
+            ->assertStreamedContent('course cover image');
+        $this->get("/training/courses/{$course->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Public/TrainingCourse')
+                ->where('course.name', 'Public Course')
+                ->where('course.cover_image_url', route('public.training.courses.cover', $course->id)));
+        $this->get('/training?course='.$course->id)
+            ->assertInertia(fn (Assert $page) => $page->where('selectedCourseId', (string) $course->id));
+    }
+
+    public function test_course_cover_image_upload_is_persisted_and_replaced(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->post('/training/courses', [
+            'course_code' => 'IMAGE-101',
+            'name' => 'Course with Cover',
+            'level' => 'beginner',
+            'duration' => 1,
+            'duration_unit' => 'months',
+            'total_classes' => 10,
+            'class_duration_minutes' => 60,
+            'total_training_hours' => 10,
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'assessment_configuration' => [],
+            'certificate_eligibility_rules' => [],
+            'status' => 'active',
+            'cover_image' => UploadedFile::fake()->createWithContent(
+                'course-cover.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/YQAAAABJRU5ErkJggg==')
+            ),
+        ])->assertRedirect();
+
+        $course = Course::where('course_code', 'IMAGE-101')->firstOrFail();
+        $firstCoverImage = $course->cover_image;
+        $this->assertNotEmpty($firstCoverImage);
+        Storage::disk('public')->assertExists($firstCoverImage);
+
+        $this->actingAs($admin)->put("/training/courses/{$course->id}", [
+            'course_code' => $course->course_code,
+            'name' => $course->name,
+            'level' => 'beginner',
+            'duration' => 1,
+            'duration_unit' => 'months',
+            'total_classes' => 10,
+            'class_duration_minutes' => 60,
+            'total_training_hours' => 10,
+            'course_fee' => 3500,
+            'admission_fee' => 500,
+            'assessment_configuration' => [],
+            'certificate_eligibility_rules' => [],
+            'status' => 'active',
+            'cover_image' => UploadedFile::fake()->createWithContent(
+                'updated-cover.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/YQAAAABJRU5ErkJggg==')
+            ),
+        ])->assertRedirect();
+
+        $updatedCourse = $course->fresh();
+        $this->assertNotSame($firstCoverImage, $updatedCourse->cover_image);
+        Storage::disk('public')->assertMissing($firstCoverImage);
+        Storage::disk('public')->assertExists($updatedCourse->cover_image);
     }
 
     public function test_public_enrollment_creates_student_admission_and_fee_account(): void

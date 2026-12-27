@@ -60,7 +60,10 @@ Administrators receive all permissions. Navigation and routes check the same per
 - `/training/certificates`
 - `/training/settings`
 - `/training` (public course catalog and direct enrollment)
+- `/training/courses/{course}` (public course details)
 - `/verify-certificate/{verificationCode}` (public, rate-limited)
+
+Course cover uploads are stored on the public disk and displayed in the admin course list, public catalog cards and public course details.
 
 ## Financial Controls
 
